@@ -1,6 +1,6 @@
 'use strict';
 const SND = (()=>{
-  let ac=null, master=null, noiseBuf=null, amb=null, ambGain=null, siren=null, on=true;
+  let ac=null, rainN=null, master=null, noiseBuf=null, amb=null, ambGain=null, siren=null, on=true;
   function init(){
     if(ac) { if(ac.state==='suspended') ac.resume(); return; }
     try { ac=new (window.AudioContext||window.webkitAudioContext)(); } catch(e){ return; }
@@ -71,6 +71,8 @@ const SND = (()=>{
       const lfo=ac.createOscillator(); lfo.frequency.value=0.07; const lg=ac.createGain(); lg.gain.value=kind==='lab'?40:200; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
       ambGain=ac.createGain(); ambGain.gain.value= kind==='lab'?0.25:0.16;
       s.connect(f); f.connect(ambGain); ambGain.connect(master); s.start(); amb=s; },
+    rain(onoff){ if(!ac) return; if(onoff&&!rainN){ const s=ac.createBufferSource(); s.buffer=noiseBuf; s.loop=true; const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=1800; const g=ac.createGain(); g.gain.value=0.07; s.connect(f); f.connect(g); g.connect(master); s.start(); rainN=s; }
+      else if(!onoff&&rainN){ try{rainN.stop();}catch(e){} rainN=null; } },
     siren(onoff){ if(!ac) return; if(onoff&&!siren){ const o=ac.createOscillator(); o.type='sawtooth'; const l=ac.createOscillator(); l.frequency.value=0.25; const lg=ac.createGain(); lg.gain.value=180; l.connect(lg); lg.connect(o.frequency); o.frequency.value=520;
         const g=ac.createGain(); g.gain.value=0.06; const f=ac.createBiquadFilter(); f.frequency.value=1500; o.connect(f); f.connect(g); g.connect(master); o.start(); l.start(); siren={o,l}; }
       else if(!onoff&&siren){ siren.o.stop(); siren.l.stop(); siren=null; } },

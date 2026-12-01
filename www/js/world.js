@@ -105,6 +105,15 @@ LOCS.cordon = { name:'Окраина. Деревня Ветрянка', w:70, h:
   // мутанты и бандиты
   m.group('dog',3,52,45,3); m.group('boar',1,14,14,2); m.group('dog',3,18,22,3);
   m.group('bandit',2,37,9,2);
+  // старый гараж (пленник)
+  m.fill(4,9,12,12,T.DIRT); m.noiseIn(4,9,12,12,T.GRASS2,0.25,[T.DIRT]);
+  m.road([[33,26],[22,22],[12,19]],2,T.DIRT);
+  m.house(5,9,10,7,[['s',3,3]]); m.scatter(T.CRATE,4,6,10,8,5,[T.FLOOR]); m.fill(5,17,2,1,T.CAR); m.fill(12,18,2,1,T.CAR);
+  m.ent('loner',9.5,11,{name:'Толик',dlg:'tolik',stat:1,nofight:1,cond:()=>S.side.garage!==9});
+  m.ent('bandit',8,13,{id:'gb0',tag:'job:garage'}); m.ent('bandit',12,13,{id:'gb1',tag:'job:garage'}); m.ent('bandit',7,18,{id:'gb2',tag:'job:garage'}); m.ent('bandit',11,19,{id:'gb3',tag:'job:garage'});
+  m.stash('c_garage',13,10,{a9:30,vodka:1,energy:1});
+  // посылка курьера
+  m.obj('corpse',51,16); m.obj('pick',51.6,15.4,{key:'parcel',item:'parcel',job:'courier',text:'Посылка'});
   m.exit(33,0,5,1,'junk',35,66);
   m.start=[21,44];
 }};
@@ -120,7 +129,7 @@ LOCS.junk = { name:'Ржавое поле', w:70, h:70, amb:'wind', tint:'rgba(1
   m.fill(7,51,18,14,T.DIRT); m.fenceRect(7,51,18,14,[[24,57,1,3]]);
   m.house(9,53,9,7,[['e',3]]); m.obj('campfire',20,59);
   m.ent('free',13,56.5,{name:'Борода',dlg:'boroda',stat:1,trader:'boroda',nofight:1});
-  m.ent('free',20,56,{name:'Вольный',dlg:'freeg',stat:1}); m.ent('free',21,61,{name:'Вольный',dlg:'freeg',stat:1}); m.ent('free',23,53,{name:'Часовой',dlg:'freeg',stat:1});
+  m.ent('free',20,56,{name:'Вольный',dlg:'freeg',stat:1}); m.ent('free',21,61,{name:'Вольный',dlg:'freeg',stat:1}); m.ent('free',23,53,{name:'Часовой',dlg:'freeg',stat:1}); m.ent('free',10.6,58.4,{name:'Ива',dlg:'iva',stat:1,nofight:1});
   m.shelter(9,53,9,7);
   // ангар Хромого
   m.fill(44,8,20,20,T.ASPH);
@@ -154,7 +163,10 @@ LOCS.nii = { name:'НИИ «Полюс»', w:60, h:60, tint:'rgba(40,60,80,0.07)
   m.noiseIn(15,13,30,20,T.RUBBLE,0.12,[T.FLOOR]); m.scatter(T.CRATE,12,15,13,30,20,[T.FLOOR]);
   m.fill(28,14,5,4,T.FLOOR);
   m.obj('stairs',30,15,{text:'Подвал'});
-  m.exit(29,14,3,2,'lab',8,32,{need:'keycard',needMsg:'Дверь в подвал заперта. Нужна ключ-карта «Полюс».'});
+  m.exit(29,14,3,2,'lab',8,32,{need:'keycard',needMsg:'Дверь в подвал заперта. Нужна ключ-карта «Полюс».',needFlag:'power',needFlagMsg:'Замок обесточен. Нужно включить резервный генератор: два рубильника в боковых крыльях.'});
+  m.obj('switch',17,30,{key:'gen1',group:'power',text:'Рубильник А'}); m.obj('switch',43,30,{key:'gen2',group:'power',text:'Рубильник Б'});
+  m.obj('pick',18,26,{key:'doc1',item:'doc',job:'archive',text:'Документы'}); m.obj('pick',42,22,{key:'doc2',item:'doc',job:'archive',text:'Документы'});
+  m.house(3,43,7,5,[['e',2]]); m.ent('loner',6,45.5,{name:'Профессор Гаев',dlg:'gaev',stat:1,nofight:1}); m.obj('sign',10,42,{text:'Передвижная лаборатория'});
   m.group('zombie',4,30,44,4); m.ent('zombie',18,20); m.ent('zombie',41,28); m.ent('zombie',30,28); m.ent('zombie',19,29);
   m.group('jumper',2,46,46,3); m.group('jumper',1,10,40,2);
   m.rad(42,16,120,5); m.anom('electro',40,18); m.anom('electro',20,16); m.art('pulsar',41.5,16.2,'n_pulsar');
@@ -182,7 +194,7 @@ LOCS.lab = { name:'Подвал «Полюса». Сектор 4', w:50, h:40, d
   m.group('jumper',2,9,8,2);
   m.ent('shadeboss',40,7,{id:'shadeboss'});
   m.obj('pda',44,5,{text:'ПДА'});
-  m.obj('note',24,19,{note:'scient',text:'Записка'});
+  m.obj('note',24,19,{note:'scient',text:'Записка'}); m.obj('pick',36,30,{key:'doc3',item:'doc',job:'archive',text:'Документы'});
   m.stash('l_st1',23,31,{medkit:2,antirad:2,a545:60});
   m.stash('l_st2',5,18,{ak:1,a545:30});
   m.rad(41,20,130,8); m.anom('electro',27,17); m.anom('fire',8,22);
@@ -224,6 +236,11 @@ LOCS.swamp = { name:'Гнилые топи', w:80, h:80, amb:'swamp', tint:'rgba
   m.art('pulsar',51.3,50.6,'s_pulsar'); m.art('fang',29.5,30.7,'s_fang'); m.art('tear',67.4,45.6,'s_tear'); m.art('bubble',33.5,49.4,'s_bubble');
   m.rad(50,51,150,6); m.rad(70,70,160,9);
   m.group('dog',4,30,20,3); m.group('boar',1,15,30,3); m.group('jumper',2,70,70,3); m.group('dog',3,50,68,3);
+  m.obj('corpse',55,41); m.obj('pick',55.5,40.4,{key:'pp1',item:'ppda',job:'patrol',text:'ПДА'});
+  m.obj('corpse',26,25); m.obj('pick',26.5,24.4,{key:'pp2',item:'ppda',job:'patrol',text:'ПДА'});
+  m.obj('corpse',70,63); m.obj('pick',70.5,62.4,{key:'pp3',item:'ppda',job:'patrol',text:'ПДА'});
+  m.fill(8,9,11,11,T.GRASS2); m.scatter(T.HEAP,14,8,9,11,11,[T.GRASS2]);
+  m.group('jumper',5,13,14,3,{idp:'jn',tag:'job:nest',cond:()=>S.side.nest===0});
   m.exit(38,79,5,1,'nii',30,3);
   m.exit(38,0,5,1,'city',40,76,{needItem:'helm',needMsg:'Без пси-шлема в город соваться — верная смерть. Поговори с Марой.'});
   m.start=[40,76];
@@ -247,6 +264,11 @@ LOCS.city = { name:'Мёртвый город Северск', w:80, h:80, dark:
     }
   }
   m.scatter(T.CAR,40,31,0,16,80,[T.ASPH]); m.scatter(T.CAR,30,0,15,80,4,[T.ASPH]);
+  m.house(17,19,12,11,[['e',4,2]]); m.scatter(T.CRATE,3,18,20,4,8,[T.FLOOR]);
+  m.ent('free',21,23,{name:'Гриня',dlg:'grinya',stat:1,nofight:1});
+  m.ent('order',26,21,{id:'gp0'}); m.ent('order',25,27,{id:'gp1'}); m.ent('order',31,23,{id:'gp2'}); m.ent('order',31,26,{id:'gp3'});
+  m.house(3,4,12,11,[['s',5,2],['e',4,2]]); m.fill(9,5,1,5,T.WALL);
+  m.ent('hawk',6,8,{id:'hawk',cond:()=>S.side.hawk===0});
   m.border(T.WALL,2); m.fill(38,0,5,3,T.ASPH); m.fill(38,77,5,3,T.ASPH);
   // телевышка
   m.fill(56,3,22,15,T.ASPH); m.fill(62,8,5,4,T.WALL); m.fill(63,9,3,2,T.FLOOR);
@@ -281,6 +303,8 @@ LOCS.station = { name:'Северная станция', w:60, h:70, dark:0.6, a
   m.fill(21,9,18,12,T.LAB);
   m.obj('heart',30,13,{text:'Сердце'});
   m.ent('guardian',30,17,{id:'guardian'});
+  if(!S.flags.contours){ m.fill(28,21,4,1,T.LWALL); m.obj('barrier',30,21); }
+  m.obj('switch',7,46,{key:'c1',group:'contours',text:'Пси-контур 1'}); m.obj('switch',53,42,{key:'c2',group:'contours',text:'Пси-контур 2'}); m.obj('switch',44,62,{key:'c3',group:'contours',text:'Пси-контур 3'});
   m.ent('lis',27,15,{name:'Лис',dlg:'lis',stat:1,nofight:1,cond:'lis'});
   m.group('order',4,30,46,5); m.group('order',3,12,52,3); m.group('order',3,48,52,3); m.group('osniper',2,30,40,6);
   m.group('order',3,18,28,3); m.group('order',3,42,28,3); m.group('shade',2,30,30,4);
@@ -300,44 +324,82 @@ function buildMap(id){
 
 // ===================== ОТРИСОВКА КАРТЫ =====================
 const TCOL = {0:'#3c4a2b',1:'#333f24',2:'#5a4a36',3:'#3b3b39',4:'#4a463f',5:'#2c3a2f',6:'#5e5a50',7:'#2f3d22',8:'#33421f',9:'#3c4a2b',10:'#5c3b22',11:'#57432f',12:'#1b2729',13:'#45413a',14:'#5d4a30',15:'#2a2e32',16:'#4b5157',17:'#4d3a2a'};
+const GROUND_BLEND = new Set([0,1,2,3,5,11,12,13]);
 function bakeMap(m){
   const c=document.createElement('canvas'); c.width=m.w*TS; c.height=m.h*TS;
   const g=c.getContext('2d'); const r=mkRng(hashStr(m.id)+99);
-  const under = (v)=> (v===T.TREE||v===T.BUSH||v===T.FENCE)? (m.id==='swamp'?T.GRASS2:T.GRASS) : (v===T.CAR||v===T.HEAP)? (m.id==='junk'?T.RUST:T.ASPH) : (v===T.CRATE? (m.id==='lab'?T.LAB:T.FLOOR) : v);
+  const baseG = m.id==='swamp'?T.GRASS2:(m.id==='junk'?T.RUST:(m.id==='city'||m.id==='station'||m.id==='nii')?T.ASPH:T.GRASS);
+  const under = (v)=> (v===T.TREE||v===T.BUSH||v===T.FENCE)? (m.id==='swamp'?T.GRASS2:(m.id==='junk'?T.RUST:T.GRASS)) : (v===T.CAR||v===T.HEAP)? baseG : (v===T.CRATE? (m.id==='lab'?T.LAB:T.FLOOR) : v);
+  // 1. базовая земля
+  for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++){ g.fillStyle=TCOL[under(m.get(x,y))]; g.fillRect(x*TS,y*TS,TS,TS); }
+  // 2. мягкие переходы между типами земли
+  for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++){ const b=under(m.get(x,y)); if(!GROUND_BLEND.has(b)) continue;
+    let diff=false; for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nb=under(m.get(x+ox,y+oy)); if(nb!==b&&GROUND_BLEND.has(nb)) diff=true; }
+    if(!diff) continue; g.fillStyle=TCOL[b]; for(let k=0;k<3;k++){ g.globalAlpha=0.55; g.beginPath(); g.arc(x*TS+16+(r()-0.5)*22,y*TS+16+(r()-0.5)*22,10+r()*9,0,7); g.fill(); } g.globalAlpha=1; }
+  // 3. крупные пятна освещённости (неровность)
+  for(let k=0;k<m.w*m.h/14;k++){ const x=r()*m.w*TS, y=r()*m.h*TS, rr=30+r()*90; const gr=g.createRadialGradient(x,y,0,x,y,rr); const dark=r()<0.55;
+    gr.addColorStop(0,dark?'rgba(0,0,0,0.13)':'rgba(255,240,200,0.05)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(x-rr,y-rr,rr*2,rr*2); }
+  // 4. фактура
   for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++){
     const v=m.get(x,y), b=under(v), px=x*TS, py=y*TS;
-    g.fillStyle=TCOL[b]; g.fillRect(px,py,TS,TS);
-    // фактура
-    if(b===T.GRASS||b===T.GRASS2){ for(let k=0;k<6;k++){ g.fillStyle=r()<0.5?'rgba(80,100,50,0.35)':'rgba(20,30,10,0.3)'; g.fillRect(px+r()*30,py+r()*30,2,3+r()*3);} }
-    else if(b===T.DIRT||b===T.RUST){ for(let k=0;k<5;k++){ g.fillStyle=r()<0.5?'rgba(0,0,0,0.18)':'rgba(140,110,70,0.2)'; g.fillRect(px+r()*30,py+r()*30,2+r()*3,2);} }
-    else if(b===T.ASPH){ g.fillStyle='rgba(0,0,0,0.15)'; if(r()<0.25){ g.fillRect(px+r()*20,py+r()*28,10+r()*10,1);} for(let k=0;k<3;k++){ g.fillStyle='rgba(255,255,255,0.04)'; g.fillRect(px+r()*30,py+r()*30,2,2);} }
-    else if(b===T.FLOOR){ g.strokeStyle='rgba(0,0,0,0.25)'; g.strokeRect(px+0.5,py+0.5,TS-1,TS-1); }
-    else if(b===T.LAB){ g.strokeStyle='rgba(120,140,150,0.12)'; g.strokeRect(px+0.5,py+0.5,15,15); g.strokeRect(px+16.5,py+16.5,15,15); }
-    else if(b===T.SWAMP){ g.fillStyle='rgba(90,130,90,0.18)'; for(let k=0;k<3;k++) g.fillRect(px+r()*28,py+r()*30,6+r()*6,1); }
-    else if(b===T.DEEP){ g.fillStyle='rgba(60,90,90,0.25)'; g.fillRect(px+r()*20,py+r()*28,12,1); }
-    else if(b===T.RUBBLE){ for(let k=0;k<5;k++){ g.fillStyle=r()<0.5?'#5a554c':'#2f2c27'; g.fillRect(px+r()*28,py+r()*28,3+r()*4,2+r()*4);} }
-    if(v===T.WALL||v===T.LWALL){
-      g.fillStyle=v===T.WALL?'#6a655a':'#565d64'; g.fillRect(px,py,TS,TS);
-      g.fillStyle='rgba(255,255,255,0.07)'; g.fillRect(px,py,TS,3);
-      g.fillStyle='rgba(0,0,0,0.12)'; if((x+y)%2===0) g.fillRect(px+4,py+8,10,6);
-      if(!SOLID.has(m.get(x,y+1))){ g.fillStyle='rgba(0,0,0,0.45)'; g.fillRect(px,py+TS-7,TS,7); }
-    }
-    if(v===T.FENCE){ g.strokeStyle='#8a8a7a'; g.lineWidth=2; g.beginPath(); const hz=(m.get(x-1,y)===T.FENCE||m.get(x+1,y)===T.FENCE);
-      if(hz){ g.moveTo(px,py+16); g.lineTo(px+TS,py+16); } else { g.moveTo(px+16,py); g.lineTo(px+16,py+TS); }
-      g.stroke(); g.fillStyle='#55554a'; g.fillRect(px+14,py+14,4,4); g.lineWidth=1; }
-    if(v===T.CRATE){ g.fillStyle='#6e5634'; g.fillRect(px+3,py+3,26,26); g.strokeStyle='#3b2c18'; g.lineWidth=2; g.strokeRect(px+4,py+4,24,24); g.beginPath(); g.moveTo(px+4,py+4); g.lineTo(px+28,py+28); g.stroke(); g.lineWidth=1; }
-    if(v===T.CAR){ g.fillStyle='rgba(0,0,0,0.35)'; g.fillRect(px+2,py+5,30,26); g.fillStyle=['#6a3f22','#4d5240','#5e5a4c','#3f4a52'][Math.floor(r()*4)]; g.fillRect(px+1,py+2,30,26); g.fillStyle='rgba(20,30,30,0.7)'; g.fillRect(px+6,py+6,20,7); g.fillStyle='rgba(120,60,20,0.5)'; for(let k=0;k<4;k++) g.fillRect(px+2+r()*24,py+4+r()*20,4,3); }
-    if(v===T.HEAP){ for(let k=0;k<9;k++){ g.fillStyle=['#6b4a2c','#4e3a28','#7a6a5a','#3a3530'][Math.floor(r()*4)]; const s=6+r()*12; g.fillRect(px+r()*(32-s),py+r()*(32-s),s,s*0.7);} }
-    if(v===T.BUSH){ for(let k=0;k<3;k++){ g.fillStyle=k%2?'#3d5226':'#2d3e1b'; g.beginPath(); g.arc(px+8+r()*16,py+8+r()*16,5+r()*4,0,7); g.fill(); } }
+    if(b===T.GRASS||b===T.GRASS2){ for(let k=0;k<9;k++){ const gx=px+r()*30, gy=py+r()*30; g.strokeStyle=r()<0.5?'rgba(110,130,60,0.45)':'rgba(25,35,12,0.45)'; g.beginPath(); g.moveTo(gx,gy); g.lineTo(gx+(r()-0.5)*4,gy-3-r()*4); g.stroke(); }
+      if(r()<0.04){ g.fillStyle=['#c8b850','#b06a5a','#d8d0c0'][Math.floor(r()*3)]; g.fillRect(px+r()*28,py+r()*28,2,2); }
+      if(r()<0.05){ g.fillStyle='#5a5a50'; g.beginPath(); g.ellipse(px+r()*28,py+r()*28,3+r()*3,2+r()*2,0,0,7); g.fill(); } }
+    else if(b===T.DIRT||b===T.RUST){ for(let k=0;k<7;k++){ g.fillStyle=r()<0.5?'rgba(0,0,0,0.2)':'rgba(150,120,80,0.22)'; g.beginPath(); g.ellipse(px+r()*30,py+r()*30,1+r()*2.5,1+r()*1.5,r()*3,0,7); g.fill(); }
+      if(b===T.DIRT&&r()<0.3){ g.strokeStyle='rgba(30,20,10,0.25)'; g.beginPath(); g.moveTo(px,py+8+r()*16); g.lineTo(px+32,py+8+r()*16); g.stroke(); } }
+    else if(b===T.ASPH){ for(let k=0;k<4;k++){ g.fillStyle=r()<0.5?'rgba(255,255,255,0.035)':'rgba(0,0,0,0.12)'; g.fillRect(px+r()*30,py+r()*30,2,2); }
+      if(r()<0.18){ g.strokeStyle='rgba(10,10,10,0.5)'; g.beginPath(); let cx=px+r()*32, cy=py+r()*32; g.moveTo(cx,cy); for(let i=0;i<3;i++){ cx+=(r()-0.5)*16; cy+=(r()-0.5)*16; g.lineTo(cx,cy); } g.stroke(); }
+      if(r()<0.04){ g.fillStyle='rgba(60,80,40,0.6)'; for(let i=0;i<4;i++) g.fillRect(px+r()*28,py+r()*28,1,3); } }
+    else if(b===T.FLOOR){ g.strokeStyle='rgba(0,0,0,0.22)'; g.strokeRect(px+0.5,py+0.5,TS-1,TS-1); g.fillStyle='rgba(255,255,255,0.03)'; g.fillRect(px+1,py+1,TS-2,2); if(r()<0.15){ g.fillStyle='rgba(40,30,20,0.3)'; g.beginPath(); g.ellipse(px+16,py+16,6+r()*8,4+r()*5,r()*3,0,7); g.fill(); } }
+    else if(b===T.LAB){ g.strokeStyle='rgba(140,160,170,0.12)'; g.strokeRect(px+0.5,py+0.5,15,15); g.strokeRect(px+16.5,py+16.5,15,15); if(r()<0.08){ g.fillStyle='rgba(60,90,40,0.25)'; g.beginPath(); g.arc(px+r()*32,py+r()*32,4+r()*8,0,7); g.fill(); } }
+    else if(b===T.SWAMP){ g.fillStyle='rgba(30,50,35,0.5)'; g.beginPath(); g.ellipse(px+16,py+16,15,12,r(),0,7); g.fill(); if(r()<0.25){ g.fillStyle='#3d5a2a'; g.beginPath(); g.arc(px+r()*28,py+r()*28,2+r()*2,0,7); g.fill(); } }
+    else if(b===T.DEEP){ g.fillStyle='rgba(10,20,22,0.5)'; g.beginPath(); g.ellipse(px+16,py+16,16,14,0,0,7); g.fill(); }
+    else if(b===T.RUBBLE){ for(let k=0;k<6;k++){ g.fillStyle=r()<0.5?'#5e584e':'#2f2c27'; g.beginPath(); g.moveTo(px+r()*30,py+r()*30); g.lineTo(px+r()*30,py+r()*30); g.lineTo(px+r()*30,py+r()*30); g.fill(); } }
   }
-  // деревья вторым проходом (кроны перекрывают соседей)
+  // 5. тени от твёрдых объектов
+  g.fillStyle='rgba(0,0,0,0.33)';
+  for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++){ const v=m.get(x,y); const px=x*TS, py=y*TS;
+    if(v===T.WALL||v===T.LWALL){ if(!SOLID.has(m.get(x+1,y))) g.fillRect(px+TS,py+6,7,TS); if(!SOLID.has(m.get(x,y+1))) g.fillRect(px+6,py+TS,TS,7); }
+    else if(v===T.CAR||v===T.CRATE||v===T.HEAP){ g.fillRect(px+6,py+8,TS,TS-2); } }
+  // 6. твёрдые объекты и декор
+  for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++){
+    const v=m.get(x,y), px=x*TS, py=y*TS;
+    if(v===T.WALL||v===T.LWALL){
+      const base=v===T.WALL?[106,101,90]:[86,93,100]; const j=(r()-0.5)*10;
+      g.fillStyle='rgb('+(base[0]+j)+','+(base[1]+j)+','+(base[2]+j)+')'; g.fillRect(px,py,TS,TS);
+      g.fillStyle='rgba(0,0,0,0.12)'; for(let k=0;k<2;k++) g.fillRect(px+(k*16)+(y%2)*8,py+1,1,TS-2);
+      g.fillRect(px,py+15,TS,1);
+      if(!SOLID.has(m.get(x,y-1))){ g.fillStyle='rgba(255,255,255,0.1)'; g.fillRect(px,py,TS,3); }
+      if(!SOLID.has(m.get(x-1,y))){ g.fillStyle='rgba(255,255,255,0.06)'; g.fillRect(px,py,2,TS); }
+      if(!SOLID.has(m.get(x,y+1))){ g.fillStyle='rgba(0,0,0,0.45)'; g.fillRect(px,py+TS-8,TS,8); g.fillStyle='rgba(0,0,0,0.25)'; g.fillRect(px,py+TS-10,TS,2); }
+      if(r()<0.07){ g.fillStyle='rgba(40,60,30,0.35)'; g.beginPath(); g.arc(px+r()*32,py+r()*32,3+r()*5,0,7); g.fill(); }
+    }
+    if(v===T.FENCE){ const hz=(m.get(x-1,y)===T.FENCE||m.get(x+1,y)===T.FENCE); g.strokeStyle='rgba(0,0,0,0.35)'; g.lineWidth=2; g.beginPath();
+      if(hz){ g.moveTo(px,py+20); g.lineTo(px+TS,py+20); } else { g.moveTo(px+20,py+4); g.lineTo(px+20,py+TS+4); } g.stroke();
+      g.strokeStyle='#9a9a88'; g.beginPath(); if(hz){ g.moveTo(px,py+16); g.lineTo(px+TS,py+16); } else { g.moveTo(px+16,py); g.lineTo(px+16,py+TS); } g.stroke();
+      g.strokeStyle='rgba(150,150,130,0.35)'; g.lineWidth=1; for(let k=0;k<4;k++){ g.beginPath(); if(hz){ g.moveTo(px+k*8,py+11); g.lineTo(px+k*8+8,py+21); } else { g.moveTo(px+11,py+k*8); g.lineTo(px+21,py+k*8+8); } g.stroke(); }
+      g.fillStyle='#4a4a40'; g.fillRect(px+13,py+13,6,6); }
+    if(v===T.CRATE){ g.fillStyle='#735a36'; g.fillRect(px+3,py+3,26,26); g.fillStyle='#86693f'; g.fillRect(px+3,py+3,26,4); g.strokeStyle='#3b2c18'; g.lineWidth=2; g.strokeRect(px+4,py+4,24,24); g.beginPath(); g.moveTo(px+4,py+4); g.lineTo(px+28,py+28); g.stroke(); g.lineWidth=1;
+      for(let k=1;k<4;k++){ g.strokeStyle='rgba(0,0,0,0.2)'; g.beginPath(); g.moveTo(px+4,py+4+k*6); g.lineTo(px+28,py+4+k*6); g.stroke(); } }
+    if(v===T.CAR){ const col=['#6a3f22','#4d5240','#5e5a4c','#3f4a52','#5a2a20'][Math.floor(r()*5)];
+      g.fillStyle=col; g.beginPath(); g.roundRect?g.roundRect(px+1,py+3,30,26,5):g.rect(px+1,py+3,30,26); g.fill();
+      g.fillStyle='rgba(255,255,255,0.08)'; g.fillRect(px+3,py+4,26,3);
+      g.fillStyle='rgba(15,25,28,0.85)'; g.fillRect(px+6,py+8,20,6); g.fillRect(px+6,py+19,20,4);
+      g.fillStyle='rgba(130,60,20,0.6)'; for(let k=0;k<6;k++) g.fillRect(px+2+r()*26,py+4+r()*22,2+r()*4,2+r()*3);
+      g.fillStyle='#111'; g.fillRect(px+2,py+2,5,3); g.fillRect(px+25,py+2,5,3); g.fillRect(px+2,py+27,5,3); g.fillRect(px+25,py+27,5,3); }
+    if(v===T.HEAP){ for(let k=0;k<11;k++){ g.fillStyle=['#6b4a2c','#4e3a28','#7a6a5a','#3a3530','#8a5a30'][Math.floor(r()*5)]; const sz=6+r()*12; g.save(); g.translate(px+4+r()*24,py+4+r()*24); g.rotate(r()*3); g.fillRect(-sz/2,-sz/3,sz,sz*0.66); g.fillStyle='rgba(255,255,255,0.08)'; g.fillRect(-sz/2,-sz/3,sz,2); g.restore(); } }
+    if(v===T.BUSH){ for(let k=0;k<4;k++){ const bx=px+8+r()*16, by=py+8+r()*16, br=5+r()*5; g.fillStyle='rgba(0,0,0,0.25)'; g.beginPath(); g.arc(bx+3,by+3,br,0,7); g.fill(); g.fillStyle=k%2?'#3d5226':'#2d3e1b'; g.beginPath(); g.arc(bx,by,br,0,7); g.fill(); g.fillStyle='rgba(120,150,70,0.25)'; g.beginPath(); g.arc(bx-2,by-2,br*0.5,0,7); g.fill(); }
+      if(m.id==='swamp'){ g.strokeStyle='#5a6a3a'; for(let k=0;k<5;k++){ const rx=px+r()*30, ry=py+r()*30; g.beginPath(); g.moveTo(rx,ry); g.lineTo(rx+(r()-0.5)*6,ry-8-r()*8); g.stroke(); } } }
+  }
+  // 7. деревья
+  const dead = m.id==='junk'||m.id==='city'||m.id==='station';
   for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++) if(m.get(x,y)===T.TREE){
-    const px=x*TS+16, py=y*TS+16, rr=15+r()*6;
-    g.fillStyle='rgba(0,0,0,0.3)'; g.beginPath(); g.arc(px+5,py+6,rr,0,7); g.fill();
-    const dead = m.id==='junk'||m.id==='city'||m.id==='station';
-    g.fillStyle=dead?'#3a3426':(r()<0.5?'#25331a':'#2c3b1e'); g.beginPath(); g.arc(px,py,rr,0,7); g.fill();
-    g.fillStyle=dead?'#4a4230':'#364a24'; g.beginPath(); g.arc(px-4,py-4,rr*0.6,0,7); g.fill();
-    if(dead){ g.strokeStyle='#2a241a'; g.lineWidth=2; for(let k=0;k<5;k++){ const a=r()*7; g.beginPath(); g.moveTo(px,py); g.lineTo(px+Math.cos(a)*rr*1.2,py+Math.sin(a)*rr*1.2); g.stroke(); } g.lineWidth=1; }
+    const px=x*TS+16+(r()-0.5)*6, py=y*TS+16+(r()-0.5)*6, rr=15+r()*7;
+    g.fillStyle='rgba(0,0,0,0.32)'; g.beginPath(); g.ellipse(px+8,py+10,rr*1.05,rr*0.9,0.3,0,7); g.fill();
+    if(dead){ g.strokeStyle='#2c2519'; g.lineWidth=3; for(let k=0;k<6;k++){ const a=r()*7; g.beginPath(); g.moveTo(px,py); g.quadraticCurveTo(px+Math.cos(a+0.4)*rr*0.6,py+Math.sin(a+0.4)*rr*0.6,px+Math.cos(a)*rr*1.3,py+Math.sin(a)*rr*1.3); g.stroke(); } g.lineWidth=1;
+      g.fillStyle='#3a3020'; g.beginPath(); g.arc(px,py,5,0,7); g.fill(); g.fillStyle='rgba(70,60,40,0.55)'; for(let k=0;k<5;k++){ g.beginPath(); g.arc(px+(r()-0.5)*rr*1.6,py+(r()-0.5)*rr*1.6,3+r()*4,0,7); g.fill(); } continue; }
+    const pal=r()<0.5?['#1f2c15','#2c3d1d','#3d5427','#557034']:['#22301a','#30421f','#43592a','#5d7a3a'];
+    for(let l=0;l<4;l++){ g.fillStyle=pal[l]; const k=1-l*0.22; for(let n=0;n<(l===0?5:3);n++){ const a=r()*7, d=rr*0.35*(1-l*0.2); g.beginPath(); g.arc(px+Math.cos(a)*d-l*2.2,py+Math.sin(a)*d-l*2.2,rr*k*0.62,0,7); g.fill(); } }
   }
   return c;
 }
