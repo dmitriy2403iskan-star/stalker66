@@ -68,6 +68,7 @@ function enterLoc(id,tx,ty,fromSave){
   else { const st=tx!=null?[tx,ty]:m.start; G.p.x=st[0]*TS+16; G.p.y=st[1]*TS+16; }
   G.lastSafe={x:G.p.x,y:G.p.y};
   for(const sp of m.ents){ if(sp.id&&S.killed[sp.id]) continue; if(sp.cond&&!(typeof sp.cond==='function'?sp.cond():COND[sp.cond]())) continue; spawn(sp); }
+  addTipStashes(m); if(!fromSave||true) spawnLife(id);
   G.decals=[]; if(id==='junk'&&S.side.raid===0) spawnRaid(JOBNEED.raid-(S.flags.k_raid||0));
   if(S.tod==null){ S.tod=8.5; S.weather='clear'; S.wT=0; }
   m.arts=m.arts.filter(a=>!S.taken['a:'+a.key]);
@@ -147,8 +148,8 @@ function hurt(t,dmg,src){
   if(t.hp<=0) kill(t,src);
 }
 function kill(e,src){
-  e.dead=true; const i=G.ents.indexOf(e); if(i>=0) G.ents.splice(i,1);
-  G.bodies.push({x:e.x,y:e.y,ang:e.ang,type:e.type,loot:genLoot(e),searched:false,wpn:e.wpn});
+  lifeOnKill(e); e.dead=true; const i=G.ents.indexOf(e); if(i>=0) G.ents.splice(i,1);
+  G.bodies.push({x:e.x,y:e.y,ang:e.ang,type:e.type,loot:genLoot(e),searched:false,wpn:e.wpn,tip:e._tip});
   { const T0=ET[e.type]; decal({k:'pool',x:e.x+rnd(-4,4),y:e.y+rnd(-4,4),r:T0.r*1.3,col:(e.type==='shade'||e.type==='shadeboss')?'rgba(140,200,230,0.25)':T0.fac==='mutant'?'rgba(70,30,15,0.55)':'rgba(90,8,8,0.55)'}); }
   if(e.id) S.killed[e.id]=1;
   if(src===G.p) S.stats.kills++;
@@ -406,6 +407,7 @@ function update(dt){
   if(!collide(p.x,p.y,p.r)) { let inEx=false; for(const ex of m.exits) if(p.x>ex.x-20&&p.x<ex.x+ex.w+20&&p.y>ex.y-20&&p.y<ex.y+ex.h+20) inEx=true; if(!inEx){ G.lastSafe.x=p.x; G.lastSafe.y=p.y; } }
   updateEmission(dt);
   updateWorldTime(dt);
+  lifeUpdate(dt);
   G.saveT-=dt; if(G.saveT<=0){ G.saveT=20; save(); }
   // камера
   const lead=IN.aiming?60:0;
@@ -418,7 +420,7 @@ function findInteract(){
   const consider=(o,label,act)=>{ const d=Math.hypot(o.x-p.x,o.y-p.y); if(d<bd){ bd=d; best={o,label,act}; } };
   for(const e of G.ents) if(e.dlg&&!hostile('player',e.fac)) consider(e,'Говорить',()=>UI.dialog(e));
   for(const b of G.bodies) if(!b.searched) consider(b,'Обыскать',()=>lootBody(b));
-  for(const s of m.stashes) if(!S.taken['s:'+s.key]) consider(s,'Открыть тайник',()=>openStash(s));
+  for(const s of m.stashes) if(!S.taken['s:'+s.key]) consider(s,s.tip?'Вскрыть тайник по наводке':'Открыть тайник',()=>openStash(s));
   for(const o of m.objs){
     if(o.kind==='campfire') consider(o,'Отдохнуть',()=>restFire());
     else if(o.kind==='sign') consider(o,'Читать',()=>msg('«'+o.text+'»','#ddd'));
@@ -445,11 +447,12 @@ function lootBody(b){
   b.searched=true; const got=[];
   for(const k in b.loot){ const n=b.loot[k]; if(k==='money'){ S.money+=n; got.push(n+' грн'); SND.money(); } else { give(k,n); got.push(ITEMS[k].n+(n>1?' ×'+n:'')); } }
   if(got.length){ msg('Найдено: '+got.join(', '),'#8c8'); SND.pickup(); } else msg('Ничего полезного','#999');
+  if(b.tip) giveTip('В кармане нашлась записка с координатами');
 }
 function openStash(s){ S.taken['s:'+s.key]=1; const got=[]; for(const k in s.items){ give(k,s.items[k]); got.push(ITEMS[k].n+(s.items[k]>1?' ×'+s.items[k]:'')); } SND.pickup(); msg('Тайник: '+got.join(', '),'#8c8'); save(); }
 function restFire(){
   if(G.ents.some(e=>!e.nofight&&hostile('player',e.fac)&&e.vis&&e.target===G.p)) { msg('Рядом враги — не до отдыха!','#d66'); return; }
-  S.hp=Math.min(100,S.hp+25); S.stam=100; save(); UI.toast('Привал у костра','Игра сохранена. +25 здоровья.'); }
+  S.hp=Math.min(100,S.hp+25); S.stam=100; S.tod=((S.tod||12)+3)%24; save(); UI.toast('Привал у костра','Прошло 3 часа. Игра сохранена, +25 здоровья.'); }
 function takePda(){
   if(!S.killed.shadeboss){ msg('Что-то шевелится в темноте... Сначала разберись с ним.','#d66'); return; }
   give('lispda'); addNote('lispda'); S.flags.ch2=1; SND.quest();
@@ -459,7 +462,7 @@ function startChapter2(){
   S.chapter=2; S.stage=7; enterLoc('swamp',40,76); UI.toast('Часть 2. Сердце Зоны',MAIN[7].d); SND.quest();
 }
 function takePart(){ give('part'); advance(9); startEmission(true); }
-function destroyTower(){ S.flags.emitter=1; G.map.psis=[]; addNote('emit'); SND.boom(); G.shake=15; const o=G.map.objs.find(o=>o.kind==='tower'); if(o) o.broken=1; burst(o,'#ffb050',50); advance(12); }
+function destroyTower(){ setTimeout(()=>pdaMsg('Гриня',CHAT_EVENTS.emitter),3000); S.flags.emitter=1; G.map.psis=[]; addNote('emit'); SND.boom(); G.shake=15; const o=G.map.objs.find(o=>o.kind==='tower'); if(o) o.broken=1; burst(o,'#ffb050',50); advance(12); }
 
 // ===================== РЕНДЕР =====================
 function W2S(x,y){ return [(x-G.cam.x)*ZOOM+cv.width/2,(y-G.cam.y)*ZOOM+cv.height/2]; }
@@ -728,7 +731,7 @@ function drawAmbient(c,m,vx0,vy0,vw,vh){
 
 // ===================== СТАРТ =====================
 let lastT=0;
-function loop(ts){ const dt=Math.min(0.05,(ts-lastT)/1000||0); lastT=ts; try{ G.frameDt=dt; update(dt); render(); if(window.UI) UI.hud(); }catch(err){ console.error(err); } requestAnimationFrame(loop); }
+function loop(ts){ const dt=Math.min(0.05,(ts-lastT)/1000||0); lastT=ts; try{ G.frameDt=dt; update(dt); render(); if(typeof UI!=='undefined') UI.hud(); }catch(err){ console.error(err); } requestAnimationFrame(loop); }
 function newGame(){ S=newState(); G.p={x:0,y:0,r:10,ang:0,fac:'player',fireT:0,reloadT:0,walk:0,kx:0,ky:0}; G.emission=null; enterLoc('cordon'); G.state='play'; }
 function continueGame(){ const s=loadSave(); if(!s){ newGame(); return; } S=s; G.p={x:0,y:0,r:10,ang:0,fac:'player',fireT:0,reloadT:0,walk:0,kx:0,ky:0}; G.emission=null; if(S.hp<=0) S.hp=50; enterLoc(S.loc,null,null,true); G.state='play'; }
 resize(); try{ init3D(); }catch(e){ console.error(e); R3.on=false; } requestAnimationFrame(loop);

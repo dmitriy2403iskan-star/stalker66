@@ -25,14 +25,14 @@
     <button id="bMenu" class="tb" aria-label="Пауза">II</button></div>
   <div id="locname"></div>
   <div id="msgs"></div>
-  <div id="weap"><b id="wName"></b><span id="wAmmo"></span></div>
+  <div id="weap"><b id="wName"></b><span id="wAmmo"></span><i id="wType"></i></div>
   <div id="btns">
     <button id="bUse" hidden>Говорить</button>
-    <button id="bFire" aria-label="Огонь">Огонь</button>
-    <button id="bHeal" class="rb" aria-label="Лечение">✚</button>
-    <button id="bBolt" class="rb" aria-label="Болт">Болт</button>
-    <button id="bSwap" class="rb" aria-label="Сменить оружие">⇄</button>
-    <button id="bReload" class="rb" aria-label="Перезарядка">⟳</button>
+    <button id="bFire" aria-label="Огонь"><svg viewBox="0 0 24 24" width="34" height="34"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
+    <button id="bHeal" class="rb" aria-label="Лечение"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z" fill="currentColor"/></svg></button>
+    <button id="bBolt" class="rb" aria-label="Болт"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 3l3 3-1 1 8 8-3 3-8-8-1 1-3-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="18" cy="18" r="1.6" fill="currentColor"/></svg></button>
+    <button id="bSwap" class="rb" aria-label="Сменить оружие"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="bReload" class="rb" aria-label="Перезарядка"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17 3v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 </div>
 <div id="toast"></div>
@@ -74,6 +74,7 @@
 <script src="js/audio.js"></script>
 <script src="js/render3d.js"></script>
 <script src="js/models3d.js"></script>
+<script src="js/life.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>
 </body>

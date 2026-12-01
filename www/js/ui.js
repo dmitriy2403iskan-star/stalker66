@@ -187,6 +187,9 @@ const DIALOGS={
     o.push(BYE);
     return {t:'Я тут пережду, пока ты с вышкой разберёшься. Потом к своим.',o};
   },
+  roamer(){ const e=G.interact&&G.interact.o; const l=['Здорово, сталкер. Тихо сегодня, даже подозрительно.','Идём к костру, отдохнуть. Компанию составишь?','Видел аномалию у дороги? Мы туда болт кинули — до сих пор трещит.','Береги патроны, их тут на деревьях не растёт.','Говорят, Сердце на станции бьётся, как живое. Я туда ни ногой.','Мы с ребятами на юг, хабар сдавать.'];
+    const o=[]; if(e&&!e.tipGiven) o.push(['Есть наводка на тайник? (300 ₴)',()=>{ if(S.money<300) return {t:'Без денег наводки не даю, не обессудь.',o:[BYE]}; S.money-=300; e.tipGiven=true; if(!giveTip('Сталкер '+e.name+' поделился координатами')) { S.money+=300; return {t:'Да вроде всё уже вычистили. Оставь деньги себе.',o:[BYE]}; } return {t:'Держи. Только никому, договорились?',o:[BYE]}; }]);
+    o.push(BYE); return {t:l[Math.floor(Math.random()*l.length)],o}; },
   lis(){
     if(S.stage===14) return {t:'Сыч?.. Ты... ты настоящий? Сердце показывало мне тебя сто раз. Каждый раз ты умирал.',
       o:[['Я настоящий. Пошли домой, Лис.',()=>({t:'Подожди. Оно говорит со мной. Сердце не исполняет желания, Сыч. Оно их ест. Орден, Страж, Тени — это всё те, кто чего-то просил. Его можно разбить, тогда Зона начнёт умирать. А можно... попросить. Оно даст всё. Но заберёт тебя.',
@@ -243,7 +246,7 @@ const UI={
        ['Назад',()=>{ $('screen').hidden=true; if(!fromMenu) UI.panel('menu'); }]]); },
   pause(){ G.state='pause'; IN.lstick=IN.rstick=null; applySticks(); UI.panel('menu'); },
   toast(title,text){ const t=$('toast'); t.innerHTML='<b>'+title+'</b><span>'+text+'</span>'; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); clearTimeout(UI._tt); UI._tt=setTimeout(()=>t.classList.remove('show'),4200); },
-  msg(text,col){ const box=$('msgs'); const d=document.createElement('div'); d.textContent=text; if(col) d.style.color=col; box.appendChild(d); while(box.children.length>4) box.removeChild(box.firstChild); setTimeout(()=>{ d.classList.add('fade'); setTimeout(()=>d.remove(),800); },5000); },
+  msg(text,col){ const box=$('msgs'); const d=document.createElement('div'); if(text.startsWith('ПДА · ')){ d.className='pda'; const i=text.indexOf(':'); d.innerHTML='<b>'+text.slice(6,i).replace(/</g,'')+'</b>'+text.slice(i+1).replace(/</g,''); col=null; } else d.textContent=text; if(col) d.style.color=col; box.appendChild(d); while(box.children.length>4) box.removeChild(box.firstChild); setTimeout(()=>{ d.classList.add('fade'); setTimeout(()=>d.remove(),800); },5000); },
   locName(n){ const e=$('locname'); e.textContent=n; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); },
   setUse(label){ const b=$('bUse'); if(label){ if(b.hidden||b.textContent!==label){ b.textContent=label; b.hidden=false; } } else if(!b.hidden) b.hidden=true; },
   hud(){
@@ -252,7 +255,7 @@ const UI={
     $('radRow').classList.toggle('on',S.rad>1||G.radRate>0); $('psiRow').hidden=!(G.psiRate>0);
     $('psiBar').style.width=Math.min(100,G.psiRate*10*(1-stats().psip))+'%';
     const id=S.slots[S.act]; const w=id?ITEMS[id]:null;
-    $('wName').textContent=w?w.n:'Без оружия'; $('wAmmo').textContent=w?((G.p.reloadT>0?'…':(S.mag[id]||0))+' / '+(S.inv[w.ammo]||0)):'';
+    $('wName').textContent=w?w.n:'Без оружия'; $('wType').textContent=w?(ITEMS[w.ammo].n+(w.auto?' · авто':'')):''; $('wAmmo').textContent=w?((G.p.reloadT>0?'…':(S.mag[id]||0))+' / '+(S.inv[w.ammo]||0)):'';
     $('money').textContent=S.money+' ₴'; const hh=Math.floor(S.tod||0), mm=Math.floor(((S.tod||0)%1)*60); $('clock').textContent=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm+({rain:' ☂',fog:' ≋'}[S.weather]||'');
     const q=mainQuest(); let qt=q?q.d:''; if(q&&q.cnt) qt+=' ('+(S.flags[q.cnt]||0)+'/'+q.need+')';
     if(G.emission) qt=(G.emission.phase==='warn'?'ВЫБРОС через '+Math.ceil(G.emission.t)+' с! Беги в укрытие!':'ВЫБРОС!');
@@ -327,10 +330,11 @@ const UI={
       for(const ex of m.exits){ g.fillStyle='rgba(201,162,39,0.8)'; g.fillRect(ex.x*k,ex.y*k,Math.max(4,ex.w*k),Math.max(4,ex.h*k)); g.fillStyle='#fff'; g.font=(10*DPR)+'px sans-serif'; g.textAlign='center'; g.fillText('→ '+LOCS[ex.to].name.split('.')[0],Math.min(cvm.width-60*DPR,Math.max(60*DPR,(ex.x+ex.w/2)*k)),Math.min(cvm.height-4,Math.max(12*DPR,ex.y*k+(ex.y<100?18*DPR:-6*DPR)))); }
       for(const e of G.ents) if(e.dlg){ g.fillStyle=e.trader?'#e8c860':'#6c6'; g.beginPath(); g.arc(e.x*k,e.y*k,3.5*DPR,0,7); g.fill(); }
       for(const s of m.shelters){ g.strokeStyle='#5af'; g.lineWidth=2*DPR; g.strokeRect(s.x*k,s.y*k,s.w*k,s.h*k); }
+      if(S.tips) for(const tk in S.tips){ const tt=S.tips[tk]; if(tt.loc!==m.id||S.taken['s:'+tk]) continue; g.fillStyle='#ff8a3a'; g.fillRect((tt.x*TS+16)*k2-4*DPR,(tt.y*TS+16)*k2-4*DPR,8*DPR,8*DPR); }
       for(const sk in SIDE){ const q2=SIDE[sk]; if(S.side[sk]===undefined||sideDone(sk)||q2.loc!==m.id) continue; g.fillStyle='#ff8a3a'; g.beginPath(); g.arc((q2.x*TS+16)*k2,(q2.y*TS+16)*k2,4*DPR,0,7); g.fill(); }
       const t=questTarget(); if(t){ g.fillStyle='#ffcc33'; g.beginPath(); g.arc(t.x*k,t.y*k,5*DPR,0,7); g.fill(); }
       g.fillStyle='#fff'; g.beginPath(); g.arc(G.p.x*k,G.p.y*k,4*DPR,0,7); g.fill(); g.strokeStyle='#000'; g.stroke();
-      body.innerHTML='<h3>'+m.name+'</h3>'; body.appendChild(cvm); body.innerHTML+=''; const lg=document.createElement('p'); lg.className='hint'; lg.innerHTML='<span style="color:#fff">●</span> ты · <span style="color:#fc3">●</span> цель · <span style="color:#ff8a3a">●</span> доп. задание · <span style="color:#e8c860">●</span> торговец · <span style="color:#6c6">●</span> сталкеры · <span style="color:#5af">□</span> укрытия'; body.appendChild(lg); }
+      body.innerHTML='<h3>'+m.name+'</h3>'; body.appendChild(cvm); body.innerHTML+=''; const lg=document.createElement('p'); lg.className='hint'; lg.innerHTML='<span style="color:#fff">●</span> ты · <span style="color:#fc3">●</span> цель · <span style="color:#ff8a3a">●</span> доп. задание · <span style="color:#ff8a3a">■</span> тайник · <span style="color:#e8c860">●</span> торговец · <span style="color:#6c6">●</span> сталкеры · <span style="color:#5af">□</span> укрытия'; body.appendChild(lg); }
     if(tab===2){ for(const k of [...S.notes].reverse()){ const n=NOTES[k]; const d=document.createElement('div'); d.className='note'; d.innerHTML='<b>'+n.t+'</b><p>'+n.x.replace(/\n/g,'<br>')+'</p>'; body.appendChild(d); } }
     if(tab===3){ body.innerHTML='<div class="stats big"><span>Убито врагов <b>'+S.stats.kills+'</b></span><span>Артефактов найдено <b>'+S.stats.arts+'</b></span><span>Время в Зоне <b>'+Math.round(S.stats.time/60)+' мин</b></span><span>Деньги <b>'+S.money+' ₴</b></span></div><p class="hint">Сохранение автоматическое: при переходе между локациями, у костра и каждые 20 секунд.</p>'; }
   },

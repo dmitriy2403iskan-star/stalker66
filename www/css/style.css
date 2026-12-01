@@ -129,3 +129,23 @@ body.fps #bFire:active{background:rgba(220,60,40,.75)}
 body.fps #bUse{bottom:170px;right:150px}
 .disc{color:#6d6b5c;font-size:11px;max-width:420px;margin:8px auto 0;line-height:1.4}
 @media (max-height:420px){ body.fps #bFire{width:72px;height:72px;right:calc(128px + var(--sr));bottom:calc(56px + var(--sb))} body.fps #bUse{bottom:140px;right:128px} }
+
+/* ---- ПДА-интерфейс v2 ---- */
+#bars{background:linear-gradient(90deg,rgba(12,15,10,.72),rgba(12,15,10,.35));border:1px solid rgba(201,162,39,.25);border-left:3px solid var(--accent);padding:6px 10px 6px 8px;border-radius:2px}
+.bar i{color:var(--accent)}
+.tr{border-color:rgba(255,255,255,.08);border-radius:1px}
+.hp{background:linear-gradient(90deg,#6a1010,#d04040)}
+#quest{top:calc(70px + var(--st));background:rgba(12,15,10,.45);padding:4px 8px;border-radius:2px}
+#weap{background:linear-gradient(270deg,rgba(12,15,10,.75),rgba(12,15,10,.25));border-right:3px solid var(--accent);padding:6px 12px;border-radius:2px}
+#weap i{display:block;font-style:normal;font-size:10px;color:var(--mute);letter-spacing:.06em}
+.rb{display:flex;align-items:center;justify-content:center;color:#e6dcb0;background:radial-gradient(circle at 40% 35%,rgba(70,76,56,.6),rgba(20,24,16,.7));border:1px solid rgba(201,162,39,.35);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+body.fps #bFire{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 40% 35%,rgba(200,60,40,.75),rgba(110,20,12,.7));border:2px solid rgba(255,160,130,.55);box-shadow:0 0 18px rgba(200,50,30,.35)}
+#bUse{border-radius:4px;box-shadow:0 2px 12px rgba(0,0,0,.45);border-left:4px solid #6a5210}
+#toast{top:calc(48px + var(--st))}
+#msgs{left:calc(12px + var(--sl));transform:none;align-items:flex-start;width:min(52vw,460px);bottom:calc(14px + var(--sb))}
+#msgs div{border-left:2px solid rgba(201,162,39,.5)}
+#msgs div.pda{color:#cfe0a8;background:rgba(18,26,12,.7);border-left-color:#8fbf50}
+#msgs div.pda b{color:#e8c860;margin-right:6px;font-weight:600}
+#topR .tb{border-color:rgba(201,162,39,.35)}
+#toast{transform:translate(-50%,-30px);opacity:0;transition:transform .35s,opacity .35s}
+#toast.show{transform:translate(-50%,0);opacity:1}
