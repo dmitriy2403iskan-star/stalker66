@@ -3,6 +3,9 @@ package com.zona.ten;
 import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.webkit.JavascriptInterface;
+import java.util.Locale;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.WebChromeClient;
@@ -12,6 +15,22 @@ import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
+
+    public class VoiceBridge {
+        @JavascriptInterface
+        public boolean ready() { return ttsReady; }
+        @JavascriptInterface
+        public void speak(String text, float pitch, float rate) {
+            if (!ttsReady || tts == null) return;
+            tts.setPitch(pitch);
+            tts.setSpeechRate(rate);
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "line");
+        }
+        @JavascriptInterface
+        public void stop() { if (tts != null) tts.stop(); }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,6 +53,14 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());
+        web.addJavascriptInterface(new VoiceBridge(), "AndroidVoice");
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                int r = tts.setLanguage(new Locale("ru", "RU"));
+                if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) r = tts.setLanguage(new Locale("uk", "UA"));
+                ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
+            }
+        });
         web.setBackgroundColor(0xFF000000);
         setContentView(web);
         hideUi();
@@ -61,6 +88,7 @@ public class MainActivity extends Activity {
         if (web != null) {
             web.evaluateJavascript("window.onAppPause&&window.onAppPause()", null);
             web.onPause();
+            if (tts != null) tts.stop();
         }
     }
 
@@ -68,6 +96,12 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (tts != null) { tts.stop(); tts.shutdown(); }
+        super.onDestroy();
     }
 
     @Override

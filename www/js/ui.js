@@ -247,11 +247,12 @@ const UI={
     UI.screen('<div class="eyebrow">Настройки</div><h1>Настройки</h1><p class="hint">Графика и режим применяются после перезапуска. Прогресс сохранится.</p>',
       [['Графика: '+q,()=>{ CFG.quality={high:'low',medium:'high',low:'medium'}[CFG.quality]||'medium'; saveCfg(); save(); location.reload(); }],
        ['Режим: '+md,()=>{ CFG.mode=CFG.mode==='3d'?'2d':'3d'; saveCfg(); save(); location.reload(); }],
+       ['Озвучка: '+(CFG.voice===false?'выкл':'вкл'),()=>{ CFG.voice=CFG.voice===false; saveCfg(); if(CFG.voice!==false) VOICE.say('Озвучка включена.','narr'); UI.settings(fromMenu); }],
        ['Чувствительность обзора: '+CFG.sens.toFixed(1),()=>{ CFG.sens=CFG.sens>=2?0.5:Math.round((CFG.sens+0.25)*100)/100; saveCfg(); UI.settings(fromMenu); }],
        ['Об игре',()=>UI.about(fromMenu)],
        ['Назад',()=>{ $('screen').hidden=true; if(!fromMenu) UI.panel('menu'); }]]); },
   cine(lines,cb){ G.state='cutscene'; IN.lstick=IN.look=null; IN.firing=false; const el=$('cine'); el.hidden=false; document.body.classList.add('incine'); const tx=$('cineText'); let i=0, timer=null;
-    const next=()=>{ clearTimeout(timer); if(i>=lines.length){ el.hidden=true; document.body.classList.remove('incine'); G.state='play'; if(cb) cb(); return; } const ln=lines[i++]; tx.classList.remove('in'); void tx.offsetWidth; tx.innerHTML=(ln.who?'<b>'+ln.who+'</b>':'')+ln.t; tx.classList.add('in'); timer=setTimeout(next,Math.max(2600,ln.t.length*55)); };
+    const next=()=>{ clearTimeout(timer); if(i>=lines.length){ VOICE.stop(); el.hidden=true; document.body.classList.remove('incine'); G.state='play'; if(cb) cb(); return; } const ln=lines[i++]; VOICE.say(ln.t,ln.who||'narr'); tx.classList.remove('in'); void tx.offsetWidth; tx.innerHTML=(ln.who?'<b>'+ln.who+'</b>':'')+ln.t; tx.classList.add('in'); timer=setTimeout(next,Math.max(2600,ln.t.length*55)); };
     el.onclick=next; next(); },
   pause(){ G.state='pause'; IN.lstick=IN.rstick=null; applySticks(); UI.panel('menu'); },
   toast(title,text){ const t=$('toast'); t.innerHTML='<b>'+title+'</b><span>'+text+'</span>'; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); clearTimeout(UI._tt); UI._tt=setTimeout(()=>t.classList.remove('show'),4200); },
@@ -277,10 +278,10 @@ const UI={
   },
   // ---- диалоги
   dialog(e){ const f=DIALOGS[e.dlg]; if(!f) return; const n=f(); UI.openDialog(e.name,n.t,n.o); },
-  openDialog(who,text,opts){ G.state='dialog'; IN.lstick=IN.rstick=null; applySticks(); $('dlg').hidden=false; $('dlgWho').textContent=who; $('dlgText').textContent=text;
+  openDialog(who,text,opts){ VOICE.say(text,who); G.state='dialog'; IN.lstick=IN.rstick=null; applySticks(); $('dlg').hidden=false; $('dlgWho').textContent=who; $('dlgText').textContent=text;
     const box=$('dlgOpts'); box.innerHTML='';
     opts.forEach(([t,f],i)=>{ const b=document.createElement('button'); b.textContent=(i+1)+'. '+t; b.onclick=()=>{ SND.click(); const r=f(); if(r==='keep') { $('dlg').hidden=true; return; } if(r&&r.t) UI.openDialog(who,r.t,r.o); else UI.closeDialog(); }; box.appendChild(b); }); },
-  closeDialog(){ $('dlg').hidden=true; if(G.state==='dialog') G.state='play'; },
+  closeDialog(){ VOICE.stop(); $('dlg').hidden=true; if(G.state==='dialog') G.state='play'; },
   showNote(k,cb){ const n=NOTES[k]; G.state='dialog'; UI.openDialog(n.t,n.x,[['Закрыть',()=>{ if(cb){ setTimeout(cb,50); } return null; }]]); },
   // ---- панели
   panel(kind,arg){ if(G.state==='play'||G.state==='dialog') G.state='pause'; if(kind!=='menu'&&G.state!=='pause') G.state='pause'; IN.lstick=IN.rstick=null; applySticks();
