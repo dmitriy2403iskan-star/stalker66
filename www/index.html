@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Зона: Тень Отчуждения</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c0f0a">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="touch"></div>
+
+<div id="hud" hidden>
+  <div id="bars">
+    <div class="bar"><i>♥</i><div class="tr"><div id="hpBar" class="fill hp"></div></div></div>
+    <div class="bar" id="radRow"><i>☢</i><div class="tr"><div id="radBar" class="fill rad"></div></div></div>
+    <div class="bar" id="psiRow" hidden><i>Ψ</i><div class="tr"><div id="psiBar" class="fill psi"></div></div></div>
+    <div class="bar thin"><i></i><div class="tr"><div id="stBar" class="fill st"></div></div></div>
+  </div>
+  <div id="quest"></div>
+  <div id="topR"><span id="money"></span>
+    <button id="bInv" class="tb" aria-label="Рюкзак">Рюкзак</button>
+    <button id="bPda" class="tb" aria-label="ПДА">ПДА</button>
+    <button id="bMenu" class="tb" aria-label="Пауза">II</button></div>
+  <div id="locname"></div>
+  <div id="msgs"></div>
+  <div id="weap"><b id="wName"></b><span id="wAmmo"></span></div>
+  <div id="btns">
+    <button id="bUse" hidden>Говорить</button>
+    <button id="bHeal" class="rb" aria-label="Лечение">✚</button>
+    <button id="bBolt" class="rb" aria-label="Болт">Болт</button>
+    <button id="bSwap" class="rb" aria-label="Сменить оружие">⇄</button>
+    <button id="bReload" class="rb" aria-label="Перезарядка">⟳</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<div id="dlg" hidden>
+  <div class="dwho" id="dlgWho"></div>
+  <div class="dtext" id="dlgText"></div>
+  <div class="dopts" id="dlgOpts"></div>
+</div>
+
+<div id="panel" hidden>
+  <div class="phead"><b id="pTitle"></b><div id="pTabs"></div><button id="pClose">✕</button></div>
+  <div id="pBody"></div>
+</div>
+
+<div id="menu" hidden>
+  <div class="mwrap">
+    <div class="sign">⚠</div>
+    <h1 class="logo">ЗОНА<small>Тень Отчуждения</small></h1>
+    <p class="tag">Часть 1 · Проводник &nbsp;/&nbsp; Часть 2 · Сердце Зоны</p>
+    <div class="mbtns">
+      <button id="btnCont" hidden>Продолжить</button>
+      <button id="btnNew">Новая игра</button>
+      <button id="btnSnd">Звук: вкл</button>
+    </div>
+    <p class="hint">Играть лучше горизонтально, в наушниках.</p>
+  </div>
+</div>
+
+<div id="screen" hidden><div class="swrap"><div id="scrText"></div><div id="scrBtns"></div></div></div>
+<div id="rotate">Поверни телефон горизонтально</div>
+
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
