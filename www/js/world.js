@@ -61,8 +61,10 @@ const LOCS = {};
 
 LOCS.cordon = { name:'Окраина. Деревня Ветрянка', w:70, h:70, build(m){
   m.noise(T.GRASS,T.GRASS2,0.35);
-  m.scatter(T.TREE,420,0,0,70,70); m.scatter(T.BUSH,300,0,0,70,70);
+  m.scatter(T.TREE,300,0,0,70,70); m.scatter(T.BUSH,220,0,0,70,70);
   m.border(T.TREE,2);
+  // пустыри: вокруг деревни, фермы и поля аномалий
+  m.fill(5,30,30,30,T.GRASS); m.fill(38,18,30,26,T.GRASS); m.fill(36,6,20,18,T.GRASS); m.fill(20,50,30,8,T.GRASS); m.noiseIn(5,6,63,54,T.GRASS2,0.3,[T.GRASS]); m.scatter(T.BUSH,40,5,6,63,54,[T.GRASS,T.GRASS2]);
   // деревня
   m.fill(7,32,25,22,T.GRASS); m.noiseIn(7,32,25,22,T.GRASS2,0.3);
   m.road([[35,69],[35,52],[33,40],[35,22],[35,0]],3,T.DIRT);

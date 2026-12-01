@@ -243,9 +243,9 @@ const UI={
     const C='<div class="eyebrow">Финал</div><h1>Проводники</h1><p class="story">Я не стал ни бить, ни просить. Я вызвал по рации Мару.<br><br>Вольные пришли на станцию через два дня, со всеми, кому мы помогли по дороге: Борода, Ива, Ёрш, Гриня, даже Толик с Ветрянки. Сердце окружили кольцом из людей, которым от него ничего не нужно. Оно билось всё тише и наконец замолчало.<br><br>Зона осталась жить, но больше не звала. Мы с Лисом водим новичков от Ветрянки до топей. Говорят, лучших проводников в Зоне нет.</p>';
     UI.screen((k==='a'?A:k==='c'?C:B)+st,[['В главное меню',()=>{ $('screen').hidden=true; UI.showMenu(); }]]); },
   about(fromMenu){ UI.screen('<div class="eyebrow">Об игре</div><h1>Зона: Тень Отчуждения</h1><p class="story">Неофициальная некоммерческая фанатская игра, вдохновлённая жанром и атмосферой игр о Зоне отчуждения, в том числе серией S.T.A.L.K.E.R.</p><p class="story">Игра не связана с GSC Game World и не одобрена ею. S.T.A.L.K.E.R. является товарным знаком GSC Game World. Все персонажи, сюжет, диалоги, локации, модели и код этой игры созданы с нуля и не взяты из оригинальных игр.</p><p class="hint">3D-движок: Three.js (лицензия MIT).</p>',[['Назад',()=>{ $('screen').hidden=true; if(!fromMenu) UI.panel('menu'); }]]); },
-  settings(fromMenu){ const q=CFG.quality==='high'?'Высокая':'Низкая', md=CFG.mode==='3d'?'3D, от первого лица':'2D, вид сверху';
+  settings(fromMenu){ const q={high:'Высокая',medium:'Средняя',low:'Низкая'}[CFG.quality]||'Средняя', md=CFG.mode==='3d'?'3D, от первого лица':'2D, вид сверху';
     UI.screen('<div class="eyebrow">Настройки</div><h1>Настройки</h1><p class="hint">Графика и режим применяются после перезапуска. Прогресс сохранится.</p>',
-      [['Графика: '+q,()=>{ CFG.quality=CFG.quality==='high'?'low':'high'; saveCfg(); save(); location.reload(); }],
+      [['Графика: '+q,()=>{ CFG.quality={high:'low',medium:'high',low:'medium'}[CFG.quality]||'medium'; saveCfg(); save(); location.reload(); }],
        ['Режим: '+md,()=>{ CFG.mode=CFG.mode==='3d'?'2d':'3d'; saveCfg(); save(); location.reload(); }],
        ['Чувствительность обзора: '+CFG.sens.toFixed(1),()=>{ CFG.sens=CFG.sens>=2?0.5:Math.round((CFG.sens+0.25)*100)/100; saveCfg(); UI.settings(fromMenu); }],
        ['Об игре',()=>UI.about(fromMenu)],
@@ -268,7 +268,9 @@ const UI={
     $('money').textContent=S.money+' ₴'; const hh=Math.floor(S.tod||0), mm=Math.floor(((S.tod||0)%1)*60); $('clock').textContent=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm+({rain:' ☂',fog:' ≋'}[S.weather]||'');
     const q=mainQuest(); let qt=q?q.d:''; if(q&&q.cnt) qt+=' ('+(S.flags[q.cnt]||0)+'/'+q.need+')';
     if(G.emission) qt=(G.emission.phase==='warn'?'ВЫБРОС через '+Math.ceil(G.emission.t)+' с! Беги в укрытие!':'ВЫБРОС!');
-    $('quest').textContent=qt; $('quest').classList.toggle('alarm',!!G.emission);
+    let hint=q&&q.h?q.h:''; const tq=questTarget(); if(tq&&tq.exit&&q){ const hop=nextHop(S.loc,q.loc); if(hop) hint='Сначала дойди до перехода «'+LOCS[hop].name.split('.')[0]+'» (жёлтая метка), цель там.'; }
+    if(G.emission) hint='';
+    const qh=qt+'|'+hint; if(UI._qh!==qh){ UI._qh=qh; $('quest').innerHTML='<span>'+qt+'</span>'+(hint?'<small>'+hint+'</small>':''); } $('quest').classList.toggle('alarm',!!G.emission);
     $('bHeal').classList.toggle('dim',!['medkit','armymed','bandage','food','bread'].some(has));
     $('bSwap').classList.toggle('dim',!S.slots[1-S.act]);
     const gn=S.inv.f1||0; $('bGren').hidden=!gn; $('grenN').textContent=gn; $('bAim').classList.toggle('on',!!G.ads); $('bleed').hidden=!S.bleed; $('bleed').textContent='Кровотечение'+(S.bleed>1?' ×'+S.bleed:'');

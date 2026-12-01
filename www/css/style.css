@@ -171,3 +171,6 @@ body.fps #bGren[hidden]{display:none}
 @media (max-height:420px){ body.fps #bAim{right:calc(206px + var(--sr));bottom:calc(66px + var(--sb));width:48px;height:48px} body.fps #bGren{right:calc(136px + var(--sr));bottom:calc(136px + var(--sb));width:48px;height:48px} }
 
 body.incine #hud{visibility:hidden}
+
+#quest span{display:block}
+#quest small{display:block;color:#bdb79c;font-size:11px;margin-top:2px;line-height:1.35}

@@ -4,7 +4,7 @@ let VW=0,VH=0,DPR=1,ZOOM=1;
 const dk=document.createElement('canvas'), dkx=dk.getContext('2d');
 const vg=document.createElement('canvas'), vgx=vg.getContext('2d');
 function resize(){
-  DPR=Math.min(window.devicePixelRatio||1,2); VW=innerWidth; VH=innerHeight;
+  DPR=(typeof R3!=='undefined'&&R3.on)?1:Math.min(window.devicePixelRatio||1,2); VW=innerWidth; VH=innerHeight;
   cv.width=Math.round(VW*DPR); cv.height=Math.round(VH*DPR);
   ZOOM=Math.max(0.7,Math.min(2.2,VH/400))*DPR;
   dk.width=cv.width; dk.height=cv.height; vg.width=cv.width; vg.height=cv.height;
@@ -59,6 +59,7 @@ function spawn(sp){
     vis:false,seenT:0,wander:null,wanderT:Math.random()*3,strafe:1,strafeT:0,burst:0,hitT:0,anim:Math.random()*10,charge:0,leapT:1+Math.random()*2,leapA:0,
     reveal:0,stuck:0,detour:0,detourT:0,kx:0,ky:0,phaseT:3,psiT:6,spawned:0,awake:false};
   if(T.wpn){ e.wpn=T.wpn[Math.floor(Math.random()*T.wpn.length)]; e.mag=ITEMS[e.wpn].mag; }
+  if(sp.guitar) e.act='sit'; else if(sp.name==='Часовой') e.act='patrol'; else if(sp.dlg&&sp.stat&&!sp.trader&&!sp.nofight) e.act='camp';
   G.ents.push(e); return e;
 }
 function enterLoc(id,tx,ty,fromSave){
@@ -276,9 +277,22 @@ function aiUpdate(e,dt){
       e.target=t; e.vis=true; e.lastSeen={x:t.x,y:t.y}; } else e.vis=false; }
   if(e.target&&(e.target.dead||(e.target===G.p&&G.state!=='play'))){ e.target=null; e.vis=false; }
   const tg=e.target; if(tg&&e.vis) e.lastSeen={x:tg.x,y:tg.y};
+  if(e.act&&!(e.target&&e.vis)){ npcActivity(e,T,dt); return; } e.sitting=false;
   if(e.nofight&&e.stat){ e.ang=turnTo(e.ang,Math.atan2(G.p.y-e.y,G.p.x-e.x),dt*2); return; }
   if(e.type==='guardian') return guardianAI(e,T,dt);
   if(T.melee) meleeAI(e,T,dt); else shooterAI(e,T,dt);
+}
+function npcActivity(e,T,dt){
+  e.actT=(e.actT||0)-dt; const m=G.map;
+  const near=(ax,ay,r)=>{ for(let k=0;k<20;k++){ const x=ax+rnd(-r,r), y=ay+rnd(-r,r); if(!collide(x,y,e.r)) return {x,y}; } return null; };
+  if(e.act==='sit'){ if(!e.sitSpot){ e.sitSpot={x:e.x,y:e.y}; } const fire=m.objs.find(o=>o.kind==='campfire'&&Math.hypot(o.x-e.x,o.y-e.y)<220); e.sitting=true; if(fire) e.ang=turnTo(e.ang,Math.atan2(fire.y-e.y,fire.x-e.x),dt*2); return; }
+  if(e.goal){ const d=Math.hypot(e.goal.x-e.x,e.goal.y-e.y); if(d<10||e.actT<-12){ e.goal=null; e.actT=rnd(3,8); if(e.goSit){ e.sitting=true; e.actT=rnd(12,22); } } else { e.sitting=false; const a=Math.atan2(e.goal.y-e.y,e.goal.x-e.x); e.ang=turnTo(e.ang,a,dt*5); moveDir(e,a,42,dt); } return; }
+  if(e.actT>0){ if(!e.sitting&&Math.random()<dt*0.3) e.lookA=e.ang+rnd(-1.2,1.2); if(e.lookA!=null) e.ang=turnTo(e.ang,e.lookA,dt*1.5); if(dist(e,G.p)<90&&!e.sitting) e.ang=turnTo(e.ang,Math.atan2(G.p.y-e.y,G.p.x-e.x),dt*3); return; }
+  e.sitting=false; e.goSit=false;
+  if(e.act==='patrol'){ e.pi=((e.pi||0)+1)%3; const offs=[[0,0],[120,0],[0,120]]; e.goal={x:e.home.x+offs[e.pi][0],y:e.home.y+offs[e.pi][1]}; if(collide(e.goal.x,e.goal.y,e.r)) e.goal=near(e.home.x,e.home.y,60); e.actT=0; return; }
+  const fire=m.objs.find(o=>o.kind==='campfire'&&Math.hypot(o.x-e.home.x,o.y-e.home.y)<320);
+  if(fire&&Math.random()<0.4){ const a=Math.random()*6.28; const g=near(fire.x+Math.cos(a)*44,fire.y+Math.sin(a)*44,6); if(g){ e.goal=g; e.goSit=true; e.actT=0; return; } }
+  e.goal=near(e.home.x,e.home.y,130); e.actT=0;
 }
 function meleeAI(e,T,dt){
   const tg=e.target; if(!tg){ wander(e,T,dt); return; }
@@ -738,4 +752,4 @@ let lastT=0;
 function loop(ts){ const dt=Math.min(0.05,(ts-lastT)/1000||0); lastT=ts; try{ G.frameDt=dt; update(dt); render(); if(typeof UI!=='undefined') UI.hud(); }catch(err){ console.error(err); } requestAnimationFrame(loop); }
 function newGame(){ S=newState(); G.p={x:0,y:0,r:10,ang:0,fac:'player',fireT:0,reloadT:0,walk:0,kx:0,ky:0}; G.emission=null; enterLoc('cordon'); G.state='play'; }
 function continueGame(){ const s=loadSave(); if(!s){ newGame(); return; } S=s; G.p={x:0,y:0,r:10,ang:0,fac:'player',fireT:0,reloadT:0,walk:0,kx:0,ky:0}; G.emission=null; if(S.hp<=0) S.hp=50; enterLoc(S.loc,null,null,true); G.state='play'; }
-resize(); try{ init3D(); }catch(e){ console.error(e); R3.on=false; } requestAnimationFrame(loop);
+resize(); try{ init3D(); }catch(e){ console.error(e); R3.on=false; } resize(); requestAnimationFrame(loop);

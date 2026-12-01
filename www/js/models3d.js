@@ -433,7 +433,7 @@ function buildForest(L,m,lists,inst){
     vars.forEach((v,vi)=>{ const sub=pts.filter(p=>Math.floor(p[4]*3)===vi||(vi===2&&p[4]>=1)); if(!sub.length) return;
       const fn=(d,p,c)=>{ d.position.x+=(p[2]-0.5)*0.7; d.position.z+=(p[3]-0.5)*0.7; d.rotation.y=p[2]*6.28; const s=0.8+p[3]*0.45; d.scale.set(s,s*(0.9+p[2]*0.25),s); c.setHSL(0.25,0.15+p[3]*0.2,0.45+p[2]*0.25); return true; };
       if(v.trunk) inst(v.trunk,barkM,sub,(d,p,c)=>{ fn(d,p,c); return false; },true);
-      const im=inst(v.cards,fm.m,sub,fn,true); if(im){ im.customDepthMaterial=fm.dm; } }); };
+      const ims=inst(v.cards,fm.m,sub,fn,CFG.quality==='high'); if(ims) ims.forEach(im=>{ im.customDepthMaterial=fm.dm; }); }); };
   const tr=lists.tree||[];
   if(dead) place('dead',tr,'dry');
   else { const pr=m.id==='cordon'?0.45:0.25; place('pine',tr.filter(p=>p[2]<pr),'pine'); place('leafy',tr.filter(p=>p[2]>=pr),'leaf'); }
