@@ -6,6 +6,7 @@ const STICK_R=52;
 function stickUpd(s,x,y){ let dx=x-s.ox, dy=y-s.oy; const d=Math.hypot(dx,dy); if(d>STICK_R){ dx*=STICK_R/d; dy*=STICK_R/d; } s.dx=dx; s.dy=dy; }
 function applySticks(){
   if(IN.lstick){ IN.mx=IN.lstick.dx/STICK_R; IN.my=IN.lstick.dy/STICK_R; } else if(!kbMove()){ IN.mx=0; IN.my=0; }
+  if(R3.on){ IN.aiming=false; if(!IN.fireHeld&&!IN.mdownFire) IN.firing=false; return; }
   if(IN.rstick){ const m=Math.hypot(IN.rstick.dx,IN.rstick.dy)/STICK_R; IN.ax=IN.rstick.dx; IN.ay=IN.rstick.dy; IN.aiming=m>0.18; IN.firing=m>0.62; IN.mouseAim=false; }
   else if(!IN.mouseAim){ IN.aiming=false; IN.firing=false; }
 }
@@ -15,25 +16,35 @@ function setupInput(){
   tl.addEventListener('touchstart',e=>{ e.preventDefault(); SND.init(); if(G.state!=='play') return;
     for(const t of e.changedTouches){ const x=t.clientX, y=t.clientY;
       if(x<VW*0.45&&!IN.lstick) IN.lstick={id:t.identifier,ox:x,oy:y,dx:0,dy:0};
+      else if(R3.on){ if(!IN.look) IN.look={id:t.identifier,lx:x,ly:y}; }
       else if(x>=VW*0.45&&!IN.rstick) IN.rstick={id:t.identifier,ox:x,oy:y,dx:0,dy:0,t0:performance.now()}; }
     applySticks(); },{passive:false});
-  tl.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches){ if(IN.lstick&&t.identifier===IN.lstick.id) stickUpd(IN.lstick,t.clientX,t.clientY); if(IN.rstick&&t.identifier===IN.rstick.id) stickUpd(IN.rstick,t.clientX,t.clientY); } applySticks(); },{passive:false});
+  tl.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches){ lookMove(t); if(IN.lstick&&t.identifier===IN.lstick.id) stickUpd(IN.lstick,t.clientX,t.clientY); if(IN.rstick&&t.identifier===IN.rstick.id) stickUpd(IN.rstick,t.clientX,t.clientY); } applySticks(); },{passive:false});
   const end=e=>{ e.preventDefault(); for(const t of e.changedTouches){
       if(IN.lstick&&t.identifier===IN.lstick.id) IN.lstick=null;
+      if(IN.look&&t.identifier===IN.look.id) IN.look=null;
       if(IN.rstick&&t.identifier===IN.rstick.id){ const r=IN.rstick; IN.rstick=null; if(performance.now()-r.t0<220&&Math.hypot(r.dx,r.dy)<10&&G.state==='play'){ // тап — выстрел по ближайшему врагу
           const tg=nearestEnemy(); if(tg){ G.p.ang=Math.atan2(tg.y-G.p.y,tg.x-G.p.x); } G.p.fireT=Math.min(G.p.fireT,0); playerFire(); } } }
     applySticks(); };
   tl.addEventListener('touchend',end,{passive:false}); tl.addEventListener('touchcancel',end,{passive:false});
   // мышь
-  tl.addEventListener('mousemove',e=>{ if(!S||!G.map) return; IN.mouseAim=true; IN.aiming=false; IN.mwx=(e.clientX*DPR-cv.width/2)/ZOOM+G.cam.x; IN.mwy=(e.clientY*DPR-cv.height/2)/ZOOM+G.cam.y; });
-  tl.addEventListener('mousedown',e=>{ SND.init(); if(G.state==='play'){ IN.mouseAim=true; IN.firing=true; } });
-  window.addEventListener('mouseup',()=>{ if(!IN.rstick) IN.firing=false; });
+  tl.addEventListener('mousemove',e=>{ if(!S||!G.map) return; if(R3.on){ if(document.pointerLockElement){ R3.yaw+=e.movementX*0.0025*CFG.sens; R3.pitch=Math.max(-1.25,Math.min(1.25,R3.pitch-e.movementY*0.0025*CFG.sens)); } return; } IN.mouseAim=true; IN.aiming=false; IN.mwx=(e.clientX*DPR-cv.width/2)/ZOOM+G.cam.x; IN.mwy=(e.clientY*DPR-cv.height/2)/ZOOM+G.cam.y; });
+  tl.addEventListener('mousedown',e=>{ SND.init(); if(G.state==='play'){ if(R3.on){ if(!document.pointerLockElement){ try{ tl.requestPointerLock(); }catch(err){} return; } IN.firing=true; return; } IN.mouseAim=true; IN.firing=true; } });
+  document.addEventListener('mousemove',e=>{ if(R3.on&&document.pointerLockElement&&e.target!==tl&&G.state==='play'){ R3.yaw+=e.movementX*0.0025*CFG.sens; R3.pitch=Math.max(-1.25,Math.min(1.25,R3.pitch-e.movementY*0.0025*CFG.sens)); } });
+  window.addEventListener('mouseup',()=>{ if(!IN.rstick&&!IN.fireHeld) IN.firing=false; });
   window.addEventListener('keydown',e=>{ IN.keys[e.code]=true; SND.init(); if(G.state==='play'){
       if(e.code==='KeyR') startReload(); if(e.code==='KeyE'||e.code==='KeyF') doInteract(); if(e.code==='KeyQ') swapWeapon(); if(e.code==='KeyB'||e.code==='KeyG') throwBolt(); if(e.code==='KeyH') quickHeal();
       if(e.code==='KeyI'||e.code==='Tab'){ e.preventDefault(); UI.panel('inv'); } if(e.code==='KeyP'||e.code==='KeyM') UI.panel('pda'); }
     if(e.code==='Escape') window.onBack(); applySticks(); });
   window.addEventListener('keyup',e=>{ IN.keys[e.code]=false; applySticks(); });
   const bind=(id,fn)=>{ const b=$(id); const h=e=>{ e.preventDefault(); e.stopPropagation(); SND.init(); fn(); }; b.addEventListener('touchstart',h,{passive:false}); b.addEventListener('mousedown',h); };
+  const bf=$('bFire');
+  bf.addEventListener('touchstart',e=>{ e.preventDefault(); e.stopPropagation(); SND.init(); if(G.state!=='play') return; const t=e.changedTouches[0]; IN.fireHeld=true; IN.firing=true; IN.fireTouch={id:t.identifier,lx:t.clientX,ly:t.clientY}; },{passive:false});
+  const fend=e=>{ for(const t of e.changedTouches) if(IN.fireTouch&&t.identifier===IN.fireTouch.id){ IN.fireTouch=null; IN.fireHeld=false; IN.firing=false; } };
+  bf.addEventListener('touchend',fend); bf.addEventListener('touchcancel',fend);
+  bf.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches) if(IN.fireTouch&&t.identifier===IN.fireTouch.id){ const f=IN.fireTouch; R3.yaw+=(t.clientX-f.lx)*0.0055*CFG.sens; R3.pitch=Math.max(-1.2,Math.min(1.2,R3.pitch-(t.clientY-f.ly)*0.0045*CFG.sens)); f.lx=t.clientX; f.ly=t.clientY; } },{passive:false});
+  bf.addEventListener('mousedown',e=>{ e.preventDefault(); e.stopPropagation(); IN.fireHeld=true; IN.firing=true; });
+  window.addEventListener('mouseup',()=>{ if(IN.fireHeld&&!IN.fireTouch){ IN.fireHeld=false; IN.firing=false; } });
   bind('bUse',()=>{ if(G.state==='play') doInteract(); });
   bind('bReload',()=>{ if(G.state==='play') startReload(); });
   bind('bSwap',()=>{ if(G.state==='play') swapWeapon(); });
@@ -43,6 +54,7 @@ function setupInput(){
   bind('bPda',()=>{ if(G.state==='play') UI.panel('pda'); });
   bind('bMenu',()=>{ if(G.state==='play') UI.pause(); });
 }
+function lookMove(t){ if(!R3.on||!IN.look||t.identifier!==IN.look.id||G.state!=='play') return; const dx=t.clientX-IN.look.lx, dy=t.clientY-IN.look.ly; IN.look.lx=t.clientX; IN.look.ly=t.clientY; R3.yaw+=dx*0.0055*CFG.sens; R3.pitch=Math.max(-1.2,Math.min(1.2,R3.pitch-dy*0.0045*CFG.sens)); }
 function nearestEnemy(){ let b=null,bd=1e9; const w=curW(); for(const e of G.ents){ if(!hostile('player',e.fac)||e.nofight) continue; const d=dist(e,G.p); if(w&&d>w.range) continue; if(ET[e.type].invis&&e.reveal<=0&&d>80) continue; if(d<bd&&los(G.p,e)){ bd=d; b=e; } } return b; }
 
 // ===================== ТОРГОВЦЫ =====================
@@ -190,6 +202,8 @@ const UI={
     setupInput();
     $('btnNew').onclick=()=>{ SND.init(); if(hasSave()){ UI.confirm('Начать новую игру? Сохранение будет перезаписано.',()=>UI.intro()); } else UI.intro(); };
     $('btnCont').onclick=()=>{ SND.init(); $('menu').hidden=true; continueGame(); };
+    $('btnCfg').onclick=()=>{ SND.init(); UI.settings(true); };
+    $('btnAbout').onclick=()=>{ UI.about(true); };
     $('btnSnd').onclick=()=>{ SND.init(); const on=SND.toggle(); $('btnSnd').textContent='Звук: '+(on?'вкл':'выкл'); };
     UI.showMenu();
     window.onBack=()=>{ if(!$('panel').hidden){ UI.closePanel(); return 'ok'; } if(!$('dlg').hidden){ UI.closeDialog(); return 'ok'; } if(G.state==='play'){ UI.pause(); return 'ok'; } if(G.state==='pause'){ UI.closePanel(); return 'ok'; } return 'exit'; };
@@ -200,7 +214,7 @@ const UI={
   showMenu(){ G.state='menu'; $('menu').hidden=false; $('hud').hidden=true; $('btnCont').hidden=!hasSave(); },
   confirm(text,yes){ UI.screen('<h2>Подтверждение</h2><p>'+text+'</p>',[['Да',yes],['Нет',()=>{ $('screen').hidden=true; }]]); },
   intro(){ $('menu').hidden=true; G.state='intro';
-    UI.screen('<div class="eyebrow">Часть 1</div><h1>Проводник</h1><p class="story">'+NOTES.intro.x.replace(/\n/g,'<br>')+'</p><p class="hint">Левая половина экрана — ходьба (толкни до упора — бег). Правая — прицел: лёгкое касание целится, сильное — стреляет, короткий тап — выстрел по ближайшему врагу. Жёлтая стрелка показывает цель задания.</p>',
+    UI.screen('<div class="eyebrow">Часть 1</div><h1>Проводник</h1><p class="story">'+NOTES.intro.x.replace(/\n/g,'<br>')+'</p><p class="hint">'+(R3.on?'Левая половина экрана — ходьба (до упора — бег). Правая — обзор: веди пальцем. Красная кнопка — огонь. Жёлтый ромб вверху показывает цель задания.':'Левая половина экрана — ходьба (толкни до упора — бег). Правая — прицел: лёгкое касание целится, сильное — стреляет. Жёлтая стрелка показывает цель задания.')+'</p>',
       [['Войти в Зону',()=>{ $('screen').hidden=true; newGame(); $('hud').hidden=false; UI.toast('Задание',MAIN[0].d); }]]); },
   screen(html,btns){ const s=$('screen'); $('scrText').innerHTML=html; const b=$('scrBtns'); b.innerHTML='';
     for(const [t,f] of btns){ const el=document.createElement('button'); el.textContent=t; el.onclick=()=>{ SND.init(); f(); }; b.appendChild(el); } s.hidden=false; s.scrollTop=0; },
@@ -219,6 +233,14 @@ const UI={
     const A='<div class="eyebrow">Финал</div><h1>Тишина</h1><p class="story">Я бил прикладом, пока кристалл не треснул. Свет погас, и впервые за двадцать лет над станцией стало тихо. Страж, Тени, голоса — всё ушло вместе с ним.<br><br>Мы с Лисом шли на юг четыре дня. Аномалии гасли у нас на глазах, артефакты в рюкзаке превращались в обычные камни. Зона умирала, медленно, как старый зверь.<br><br>На Ветрянке Сёма всё так же играл у костра. Тарас ворчал, что торговле конец. А я сидел и слушал тишину.</p>';
     const B='<div class="eyebrow">Финал</div><h1>Голос Сердца</h1><p class="story">«Хорошо», — ответило Сердце.<br><br>Я почувствовал каждую аномалию от станции до Ветрянки, каждого пса в лесу, каждого сталкера у костра. Я видел, как Лис уходит на юг, оглядываясь. Он звал меня, но я уже не помнил своего имени.<br><br>Говорят, теперь у Северной станции стоит новый Страж. Он не нападает первым. Он просто ждёт того, кто придёт и попросит.</p>';
     UI.screen((k==='a'?A:B)+st,[['В главное меню',()=>{ $('screen').hidden=true; UI.showMenu(); }]]); },
+  about(fromMenu){ UI.screen('<div class="eyebrow">Об игре</div><h1>Зона: Тень Отчуждения</h1><p class="story">Неофициальная некоммерческая фанатская игра, вдохновлённая жанром и атмосферой игр о Зоне отчуждения, в том числе серией S.T.A.L.K.E.R.</p><p class="story">Игра не связана с GSC Game World и не одобрена ею. S.T.A.L.K.E.R. является товарным знаком GSC Game World. Все персонажи, сюжет, диалоги, локации, модели и код этой игры созданы с нуля и не взяты из оригинальных игр.</p><p class="hint">3D-движок: Three.js (лицензия MIT).</p>',[['Назад',()=>{ $('screen').hidden=true; if(!fromMenu) UI.panel('menu'); }]]); },
+  settings(fromMenu){ const q=CFG.quality==='high'?'Высокая':'Низкая', md=CFG.mode==='3d'?'3D, от первого лица':'2D, вид сверху';
+    UI.screen('<div class="eyebrow">Настройки</div><h1>Настройки</h1><p class="hint">Графика и режим применяются после перезапуска. Прогресс сохранится.</p>',
+      [['Графика: '+q,()=>{ CFG.quality=CFG.quality==='high'?'low':'high'; saveCfg(); save(); location.reload(); }],
+       ['Режим: '+md,()=>{ CFG.mode=CFG.mode==='3d'?'2d':'3d'; saveCfg(); save(); location.reload(); }],
+       ['Чувствительность обзора: '+CFG.sens.toFixed(1),()=>{ CFG.sens=CFG.sens>=2?0.5:Math.round((CFG.sens+0.25)*100)/100; saveCfg(); UI.settings(fromMenu); }],
+       ['Об игре',()=>UI.about(fromMenu)],
+       ['Назад',()=>{ $('screen').hidden=true; if(!fromMenu) UI.panel('menu'); }]]); },
   pause(){ G.state='pause'; IN.lstick=IN.rstick=null; applySticks(); UI.panel('menu'); },
   toast(title,text){ const t=$('toast'); t.innerHTML='<b>'+title+'</b><span>'+text+'</span>'; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); clearTimeout(UI._tt); UI._tt=setTimeout(()=>t.classList.remove('show'),4200); },
   msg(text,col){ const box=$('msgs'); const d=document.createElement('div'); d.textContent=text; if(col) d.style.color=col; box.appendChild(d); while(box.children.length>4) box.removeChild(box.firstChild); setTimeout(()=>{ d.classList.add('fade'); setTimeout(()=>d.remove(),800); },5000); },
@@ -317,9 +339,11 @@ const UI={
     const mk=(t,f)=>{ const b=document.createElement('button'); b.className='big'; b.textContent=t; b.onclick=f; body.appendChild(b); };
     mk('Продолжить',()=>UI.closePanel());
     mk('Сохранить',()=>{ save(); msg('Игра сохранена','#8c8'); UI.closePanel(); });
-    mk('Звук: '+(SND.ac&&SND.ac.state!=='closed'?'переключить':'вкл/выкл'),()=>{ SND.toggle(); });
+    mk('Звук: вкл/выкл',()=>{ SND.toggle(); });
+    mk('Настройки',()=>{ $('panel').hidden=true; UI.settings(false); });
+    mk('Об игре',()=>{ $('panel').hidden=true; UI.about(false); });
     mk('Выйти в главное меню',()=>{ save(); $('panel').hidden=true; UI.showMenu(); });
-    const h=document.createElement('div'); h.className='hint'; h.innerHTML='<h3>Управление</h3>Левая половина экрана — движение, до упора — бег.<br>Правая половина — прицел. Сильнее толкнёшь — стреляешь. Короткий тап — выстрел по ближайшему врагу.<br>Болт — проверить аномалию. Сердце — быстрое лечение. ⟳ — перезарядка, ⇄ — смена оружия.<br>На клавиатуре: WASD, мышь, R, E, Q, B, H, I, P.'; body.appendChild(h);
+    const h=document.createElement('div'); h.className='hint'; h.innerHTML='<h3>Управление</h3>Левая половина экрана — движение, до упора — бег.<br>'+(R3.on?'Правая половина — обзор (веди пальцем). Красная кнопка — огонь, её тоже можно вести пальцем. При стрельбе прицел слегка доводится на врага.':'Правая половина — прицел. Сильнее толкнёшь — стреляешь. Короткий тап — выстрел по ближайшему врагу.')+'<br>Болт — проверить аномалию. Сердце — быстрое лечение. ⟳ — перезарядка, ⇄ — смена оружия.<br>На клавиатуре: WASD, мышь, R, E, Q, B, H, I, P.'; body.appendChild(h);
   },
 };
 $('pClose').onclick=()=>UI.closePanel();

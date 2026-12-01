@@ -118,3 +118,13 @@ button.big{display:block;width:min(100%,360px);margin:8px 0;padding:12px;font-si
 }
 @media (max-height:420px){ .rb{width:50px;height:50px} #btns{grid-template-columns:repeat(2,50px);gap:6px} #weap{bottom:calc(126px + var(--sb))} #bUse{right:120px;bottom:24px} }
 @media (prefers-reduced-motion:reduce){ #locname.show{animation:none;opacity:1} #toast{transition:none} }
+
+/* 3D-режим */
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+body.fps #cv{pointer-events:none}
+#bFire{display:none}
+body.fps #bFire{display:block;position:absolute;right:calc(150px + var(--sr));bottom:calc(70px + var(--sb));width:84px;height:84px;border-radius:50%;background:rgba(170,40,30,.55);border:2px solid rgba(255,140,120,.5);font-size:13px;font-weight:bold;letter-spacing:.05em;color:#fff}
+body.fps #bFire:active{background:rgba(220,60,40,.75)}
+body.fps #bUse{bottom:170px;right:150px}
+.disc{color:#6d6b5c;font-size:11px;max-width:420px;margin:8px auto 0;line-height:1.4}
+@media (max-height:420px){ body.fps #bFire{width:72px;height:72px;right:calc(128px + var(--sr));bottom:calc(56px + var(--sb))} body.fps #bUse{bottom:140px;right:128px} }

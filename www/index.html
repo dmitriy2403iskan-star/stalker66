@@ -28,6 +28,7 @@
   <div id="weap"><b id="wName"></b><span id="wAmmo"></span></div>
   <div id="btns">
     <button id="bUse" hidden>Говорить</button>
+    <button id="bFire" aria-label="Огонь">Огонь</button>
     <button id="bHeal" class="rb" aria-label="Лечение">✚</button>
     <button id="bBolt" class="rb" aria-label="Болт">Болт</button>
     <button id="bSwap" class="rb" aria-label="Сменить оружие">⇄</button>
@@ -55,18 +56,23 @@
     <div class="mbtns">
       <button id="btnCont" hidden>Продолжить</button>
       <button id="btnNew">Новая игра</button>
+      <button id="btnCfg">Настройки</button>
       <button id="btnSnd">Звук: вкл</button>
+      <button id="btnAbout">Об игре</button>
     </div>
     <p class="hint">Играть лучше горизонтально, в наушниках.</p>
+    <p class="disc">Неофициальная фанатская игра, вдохновлённая серией S.T.A.L.K.E.R. Не связана с GSC Game World.</p>
   </div>
 </div>
 
 <div id="screen" hidden><div class="swrap"><div id="scrText"></div><div id="scrBtns"></div></div></div>
 <div id="rotate">Поверни телефон горизонтально</div>
 
+<script src="js/lib/three.min.js"></script>
 <script src="js/data.js"></script>
 <script src="js/world.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/render3d.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>
 </body>

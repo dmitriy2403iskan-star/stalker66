@@ -22,7 +22,7 @@ const G={state:'menu',map:null,img:null,mini:null,ents:[],bodies:[],parts:[],tra
   flow:null,flowT:0,time:0,shake:0,hurtFlash:0,hurtDir:null,interact:null,emission:null,guitarT:0,guitarBar:0,detT:0,radRate:0,psiRate:0,
   drunk:0,boost:0,exitMsgT:0,decals:[],amb:[],hitMark:0,rain:[],lastSafe:null,psiFx:0,boss:null,flash:0,saveT:0};
 const SAVE_KEY='zona_ten_save_v1';
-function save(){ if(!S||G.state==='dead') return; S.px=G.p.x; S.py=G.p.y; try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
+function save(){ if(!S||G.state==='dead') return; S.px=G.p.x; S.py=G.p.y; if(R3.on) S.yaw=R3.yaw; try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
 function hasSave(){ try{ return !!localStorage.getItem(SAVE_KEY); }catch(e){ return false; } }
 function loadSave(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)); if(s&&s.loc) return s; }catch(e){} return null; }
 
@@ -62,7 +62,7 @@ function spawn(sp){
   G.ents.push(e); return e;
 }
 function enterLoc(id,tx,ty,fromSave){
-  S.loc=id; const m=buildMap(id); G.map=m; G.img=bakeMap(m); G.mini=bakeMini(m);
+  S.loc=id; const m=buildMap(id); G.map=m; G.img=R3.on?null:bakeMap(m); G.mini=bakeMini(m);
   G.ents=[]; G.bodies=[]; G.parts=[]; G.tracers=[]; G.bolts=[]; G.rings=[]; G.boss=null;
   if(fromSave&&S.px!=null){ G.p.x=S.px; G.p.y=S.py; }
   else { const st=tx!=null?[tx,ty]:m.start; G.p.x=st[0]*TS+16; G.p.y=st[1]*TS+16; }
@@ -73,6 +73,7 @@ function enterLoc(id,tx,ty,fromSave){
   m.arts=m.arts.filter(a=>!S.taken['a:'+a.key]);
   if(id==='city'&&S.flags.emitter) m.psis=[];
   G.cam.x=G.p.x; G.cam.y=G.p.y;
+  if(R3.on){ buildLevel(m); if(!fromSave){ const cx=m.w*TS/2, cy=m.h*TS/2; R3.yaw=Math.atan2(cy-G.p.y,cx-G.p.x); R3.pitch=0; } else if(S.yaw!=null) R3.yaw=S.yaw; }
   SND.ambient(m.amb); SND.rain(isOutdoor()&&S.weather==='rain'); UI.locName(m.name);
   computeFlow();
   if(id==='lab'&&S.stage===5) advance(6);
@@ -328,17 +329,20 @@ function update(dt){
   const st=stats();
   // движение
   let mx=IN.mx, my=IN.my; const mg=Math.min(1,Math.hypot(mx,my)); if(mg>1){ mx/=mg; my/=mg; }
-  let spd=125*((ITEMS[S.armor]||{}).slow||1);
+  let spd=(R3.on?105:125)*((ITEMS[S.armor]||{}).slow||1);
   const sprint=mg>0.9&&S.stam>3&&!IN.firing;
   if(sprint){ spd*=1.6; S.stam-=20*dt; } else S.stam=Math.min(100,S.stam+(13*st.stam+(G.boost>0?35:0))*dt);
   const tile=m.get(Math.floor(p.x/TS),Math.floor(p.y/TS)); if(tile===T.SWAMP) spd*=0.65;
   for(const a of m.anoms) if(a.type==='acid'&&Math.hypot(p.x-a.x,p.y-a.y)<a.r) spd*=0.55;
   if(G.drunk>0){ mx+=Math.sin(G.time*2)*0.25*mg; my+=Math.cos(G.time*1.7)*0.25*mg; }
+  if(R3.on){ const f=-my, st=mx, cy=Math.cos(R3.yaw), sy=Math.sin(R3.yaw); mx=cy*f-sy*st; my=sy*f+cy*st; }
   p.moving=mg>0.1;
   if(p.moving){ moveCircle(p,mx*spd*dt,my*spd*dt); p.walk+=dt*spd/22; if(Math.floor(p.walk)!==p.lastStep){ p.lastStep=Math.floor(p.walk); if(p.lastStep%2===0) SND.step(); } }
+  for(const e of G.ents){ const dx=p.x-e.x, dy=p.y-e.y, d=Math.hypot(dx,dy), R=p.r+e.r-2; if(d<R&&d>0.01){ moveCircle(p,dx/d*(R-d),dy/d*(R-d)); } }
   if(p.kx||p.ky){ moveCircle(p,p.kx*dt,p.ky*dt); p.kx*=0.88; p.ky*=0.88; if(Math.abs(p.kx)+Math.abs(p.ky)<5){p.kx=0;p.ky=0;} }
   // прицел
-  if(IN.aiming){ p.ang=aimAssist(Math.atan2(IN.ay,IN.ax)); }
+  if(R3.on){ if(IN.firing){ const w=curW(); if(w){ let best=null,bd=0.13; for(const e of G.ents){ if(!hostile('player',e.fac)||e.nofight) continue; if(ET[e.type].invis&&e.reveal<=0&&dist(e,p)>80) continue; const d=dist(e,p); if(d>w.range) continue; const da=Math.abs(angDiff(Math.atan2(e.y-p.y,e.x-p.x),R3.yaw)); if(da<bd&&los(p,e)){ bd=da; best=e; } } if(best) R3.yaw+=angDiff(Math.atan2(best.y-p.y,best.x-p.x),R3.yaw)*Math.min(1,dt*7); } } p.ang=R3.yaw; }
+  else if(IN.aiming){ p.ang=aimAssist(Math.atan2(IN.ay,IN.ax)); }
   else if(IN.mouseAim){ p.ang=Math.atan2(IN.mwy-p.y,IN.mwx-p.x); }
   else if(p.moving) p.ang=turnTo(p.ang,Math.atan2(my,mx),dt*10);
   // оружие
@@ -432,7 +436,7 @@ function doInteract(){ if(G.interact) G.interact.act(); }
 function flipSwitch(o){ S.flags['sw_'+o.key]=1; SND.zap(); burst(o,'#9ad8ff',12); const all=G.map.objs.filter(x=>x.kind==='switch'&&x.group===o.group); const n=all.filter(x=>S.flags['sw_'+x.key]).length;
   if(n>=all.length){ S.flags[o.group]=1;
     if(o.group==='power'){ UI.toast('Генератор запущен','Замок подвала получил питание'); SND.quest(); }
-    if(o.group==='contours'){ UI.toast('Пси-контуры отключены','Путь к Сердцу открыт'); SND.boom(); G.shake=10; G.map.fill(28,21,4,1,T.FLOOR); G.map.objs=G.map.objs.filter(x=>x.kind!=='barrier'); G.img=bakeMap(G.map); G.mini=bakeMini(G.map); computeFlow(); }
+    if(o.group==='contours'){ UI.toast('Пси-контуры отключены','Путь к Сердцу открыт'); SND.boom(); G.shake=10; G.map.fill(28,21,4,1,T.FLOOR); G.map.objs=G.map.objs.filter(x=>x.kind!=='barrier'); if(R3.on) buildLevel(G.map); else G.img=bakeMap(G.map); G.mini=bakeMini(G.map); computeFlow(); }
     save(); } else msg(o.text+': готово ('+n+'/'+all.length+')','#8cf'); }
 function pickObj(o){ S.taken['o:'+o.key]=1; give(o.item); SND.pickup(); msg('Взято: '+ITEMS[o.item].n,'#8c8');
   if(o.job){ const j=o.job; S.flags['c_'+j]=(S.flags['c_'+j]||0)+1; const n=S.flags['c_'+j], need=JOBNEED[j]; if(n>=need&&S.side[j]===0){ S.side[j]=1; SND.quest(); UI.toast(SIDE[j].t,SIDE[j].stages[1]); } else if(need>1) msg((JOBTEXT[j]||ITEMS[o.item].n)+': '+n+'/'+need); }
@@ -460,6 +464,7 @@ function destroyTower(){ S.flags.emitter=1; G.map.psis=[]; addNote('emit'); SND.
 // ===================== РЕНДЕР =====================
 function W2S(x,y){ return [(x-G.cam.x)*ZOOM+cv.width/2,(y-G.cam.y)*ZOOM+cv.height/2]; }
 function render(){
+  if(R3.on){ render3D(G.frameDt||0.016); renderOverlay3D(); return; }
   const c=ctx, m=G.map; c.setTransform(1,0,0,1,0,0); c.fillStyle='#000'; c.fillRect(0,0,cv.width,cv.height);
   if(!m||!S) return;
   const sh=G.shake; const ox=cv.width/2-G.cam.x*ZOOM+rnd(-sh,sh)*DPR, oy=cv.height/2-G.cam.y*ZOOM+rnd(-sh,sh)*DPR;
@@ -723,7 +728,7 @@ function drawAmbient(c,m,vx0,vy0,vw,vh){
 
 // ===================== СТАРТ =====================
 let lastT=0;
-function loop(ts){ const dt=Math.min(0.05,(ts-lastT)/1000||0); lastT=ts; try{ update(dt); render(); UI.hud(); }catch(err){ console.error(err); } requestAnimationFrame(loop); }
+function loop(ts){ const dt=Math.min(0.05,(ts-lastT)/1000||0); lastT=ts; try{ G.frameDt=dt; update(dt); render(); if(window.UI) UI.hud(); }catch(err){ console.error(err); } requestAnimationFrame(loop); }
 function newGame(){ S=newState(); G.p={x:0,y:0,r:10,ang:0,fac:'player',fireT:0,reloadT:0,walk:0,kx:0,ky:0}; G.emission=null; enterLoc('cordon'); G.state='play'; }
 function continueGame(){ const s=loadSave(); if(!s){ newGame(); return; } S=s; G.p={x:0,y:0,r:10,ang:0,fac:'player',fireT:0,reloadT:0,walk:0,kx:0,ky:0}; G.emission=null; if(S.hp<=0) S.hp=50; enterLoc(S.loc,null,null,true); G.state='play'; }
-resize(); requestAnimationFrame(loop);
+resize(); try{ init3D(); }catch(e){ console.error(e); R3.on=false; } requestAnimationFrame(loop);

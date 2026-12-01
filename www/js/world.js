@@ -325,7 +325,7 @@ function buildMap(id){
 // ===================== ОТРИСОВКА КАРТЫ =====================
 const TCOL = {0:'#3c4a2b',1:'#333f24',2:'#5a4a36',3:'#3b3b39',4:'#4a463f',5:'#2c3a2f',6:'#5e5a50',7:'#2f3d22',8:'#33421f',9:'#3c4a2b',10:'#5c3b22',11:'#57432f',12:'#1b2729',13:'#45413a',14:'#5d4a30',15:'#2a2e32',16:'#4b5157',17:'#4d3a2a'};
 const GROUND_BLEND = new Set([0,1,2,3,5,11,12,13]);
-function bakeMap(m){
+function bakeMap(m,g3){
   const c=document.createElement('canvas'); c.width=m.w*TS; c.height=m.h*TS;
   const g=c.getContext('2d'); const r=mkRng(hashStr(m.id)+99);
   const baseG = m.id==='swamp'?T.GRASS2:(m.id==='junk'?T.RUST:(m.id==='city'||m.id==='station'||m.id==='nii')?T.ASPH:T.GRASS);
@@ -356,6 +356,7 @@ function bakeMap(m){
     else if(b===T.DEEP){ g.fillStyle='rgba(10,20,22,0.5)'; g.beginPath(); g.ellipse(px+16,py+16,16,14,0,0,7); g.fill(); }
     else if(b===T.RUBBLE){ for(let k=0;k<6;k++){ g.fillStyle=r()<0.5?'#5e584e':'#2f2c27'; g.beginPath(); g.moveTo(px+r()*30,py+r()*30); g.lineTo(px+r()*30,py+r()*30); g.lineTo(px+r()*30,py+r()*30); g.fill(); } }
   }
+  if(!g3){
   // 5. тени от твёрдых объектов
   g.fillStyle='rgba(0,0,0,0.33)';
   for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++){ const v=m.get(x,y); const px=x*TS, py=y*TS;
@@ -400,6 +401,7 @@ function bakeMap(m){
       g.fillStyle='#3a3020'; g.beginPath(); g.arc(px,py,5,0,7); g.fill(); g.fillStyle='rgba(70,60,40,0.55)'; for(let k=0;k<5;k++){ g.beginPath(); g.arc(px+(r()-0.5)*rr*1.6,py+(r()-0.5)*rr*1.6,3+r()*4,0,7); g.fill(); } continue; }
     const pal=r()<0.5?['#1f2c15','#2c3d1d','#3d5427','#557034']:['#22301a','#30421f','#43592a','#5d7a3a'];
     for(let l=0;l<4;l++){ g.fillStyle=pal[l]; const k=1-l*0.22; for(let n=0;n<(l===0?5:3);n++){ const a=r()*7, d=rr*0.35*(1-l*0.2); g.beginPath(); g.arc(px+Math.cos(a)*d-l*2.2,py+Math.sin(a)*d-l*2.2,rr*k*0.62,0,7); g.fill(); } }
+  }
   }
   return c;
 }
