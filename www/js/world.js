@@ -7,7 +7,7 @@ class GMap {
     this.id=id; this.w=w; this.h=h; this.t=new Uint8Array(w*h);
     this.r=mkRng(hashStr(id)+7);
     this.anoms=[]; this.ents=[]; this.exits=[]; this.shelters=[]; this.stashes=[]; this.arts=[]; this.objs=[]; this.rads=[]; this.psis=[];
-    this.dark=0; this.tint=null; this.name=''; this.amb='wind';
+    this.houses=[]; this.dark=0; this.tint=null; this.name=''; this.amb='wind';
   }
   get(x,y){ if(x<0||y<0||x>=this.w||y>=this.h) return T.WALL; return this.t[y*this.w+x]; }
   set(x,y,v){ if(x<0||y<0||x>=this.w||y>=this.h) return; this.t[y*this.w+x]=v; }
@@ -25,7 +25,7 @@ class GMap {
   border(v,th){ for(let j=0;j<this.h;j++) for(let i=0;i<this.w;i++) if(i<th||j<th||i>=this.w-th||j>=this.h-th) this.set(i,j,v); }
   // doors: [['s',off,len], ...]
   house(x,y,w,h,doors,floor,wall){
-    floor=floor??T.FLOOR; wall=wall??T.WALL;
+    floor=floor??T.FLOOR; wall=wall??T.WALL; this.houses.push({x,y,w,h,doors:doors||[]});
     this.fill(x,y,w,h,wall); this.fill(x+1,y+1,w-2,h-2,floor);
     for(const d of (doors||[])){
       const [s,off,len]=[d[0],d[1],d[2]||2];
@@ -71,7 +71,7 @@ LOCS.cordon = { name:'Окраина. Деревня Ветрянка', w:70, h:
   m.house(9,34,6,5,[['s',2]]); m.house(17,34,5,5,[['s',1]]); m.house(25,35,5,5,[['s',2]]);
   m.house(9,47,6,5,[['n',2]]); m.house(24,47,6,5,[['n',2]]);
   m.house(16,47,7,5,[['n',3]],T.FLOOR,T.WALL); // бункер Тараса
-  m.obj('sign',19,46,{text:'Бункер Тараса'});
+  m.obj('sign',19,46,{text:'Бункер Тараса · Торгівля'});
   m.obj('campfire',20,41);
   m.ent('loner',18,41,{name:'Сёма',dlg:'sema',stat:1,guitar:1});
   m.ent('loner',22,40,{name:'Шнурок',dlg:'shnurok',stat:1});
@@ -94,7 +94,7 @@ LOCS.cordon = { name:'Окраина. Деревня Ветрянка', w:70, h:
   m.fill(33,58,1,2,T.CRATE); m.fill(37,58,1,2,T.CRATE);
   m.ent('army',29,58,{id:'bp0'}); m.ent('army',41,58,{id:'bp1'}); m.ent('army',35,62,{id:'bp2'}); m.ent('army',31,63,{id:'bp3'});
   m.stash('c_backpack',28,57,{backpack:1,a545:30}, );
-  m.obj('sign',35,55,{text:'СТОЙ! Стреляем без предупреждения'});
+  m.obj('sign',35,55,{text:'СТІЙ! Стріляємо без попередження'});
   // поле аномалий
   m.fill(40,9,13,13,T.GRASS2); m.noiseIn(40,9,13,13,T.DIRT,0.25);
   m.anom('gravity',44,14); m.anom('gravity',49,18,36); m.anom('fire',41,18); m.anom('fire',46,11); m.anom('electro',50,12,32);
@@ -166,7 +166,7 @@ LOCS.nii = { name:'НИИ «Полюс»', w:60, h:60, tint:'rgba(40,60,80,0.07)
   m.exit(29,14,3,2,'lab',8,32,{need:'keycard',needMsg:'Дверь в подвал заперта. Нужна ключ-карта «Полюс».',needFlag:'power',needFlagMsg:'Замок обесточен. Нужно включить резервный генератор: два рубильника в боковых крыльях.'});
   m.obj('switch',17,30,{key:'gen1',group:'power',text:'Рубильник А'}); m.obj('switch',43,30,{key:'gen2',group:'power',text:'Рубильник Б'});
   m.obj('pick',18,26,{key:'doc1',item:'doc',job:'archive',text:'Документы'}); m.obj('pick',42,22,{key:'doc2',item:'doc',job:'archive',text:'Документы'});
-  m.house(3,43,7,5,[['e',2]]); m.ent('loner',6,45.5,{name:'Профессор Гаев',dlg:'gaev',stat:1,nofight:1}); m.obj('sign',10,42,{text:'Передвижная лаборатория'});
+  m.house(3,43,7,5,[['e',2]]); m.ent('loner',6,45.5,{name:'Профессор Гаев',dlg:'gaev',stat:1,nofight:1}); m.obj('sign',10,42,{text:'Пересувна лабораторія'});
   m.group('zombie',4,30,44,4); m.ent('zombie',18,20); m.ent('zombie',41,28); m.ent('zombie',30,28); m.ent('zombie',19,29);
   m.group('jumper',2,46,46,3); m.group('jumper',1,10,40,2);
   m.rad(42,16,120,5); m.anom('electro',40,18); m.anom('electro',20,16); m.art('pulsar',41.5,16.2,'n_pulsar');
@@ -212,7 +212,7 @@ LOCS.swamp = { name:'Гнилые топи', w:80, h:80, amb:'swamp', tint:'rgba
   // лагерь
   m.fill(11,57,20,17,T.GRASS); m.fenceRect(11,57,20,17,[[30,63,1,3]]);
   m.house(13,59,8,6,[['s',3]]); m.house(22,65,7,7,[['n',3]]);
-  m.shelter(22,65,7,7); m.obj('sign',25,64,{text:'Укрытие'});
+  m.shelter(22,65,7,7); m.obj('sign',25,64,{text:'Укриття'});
   m.obj('campfire',18,69);
   m.ent('free',16.5,61,{name:'Мара',dlg:'mara',stat:1,nofight:1});
   m.ent('free',25.5,69,{name:'Кузя',dlg:'kuzya',stat:1,trader:'kuzya',nofight:1});
@@ -225,7 +225,7 @@ LOCS.swamp = { name:'Гнилые топи', w:80, h:80, amb:'swamp', tint:'rgba
   m.obj('part',63,16,{text:'Резонатор'});
   m.group('boar',2,63,30,3); m.group('dog',4,52,20,3); m.group('jumper',2,62,17,2);
   // церковь
-  m.house(35,34,8,9,[['s',3]]); m.shelter(35,34,8,9); m.obj('sign',39,44,{text:'Укрытие'});
+  m.house(35,34,8,9,[['s',3]]); m.shelter(35,34,8,9); m.obj('sign',39,44,{text:'Укриття'});
   m.group('zombie',2,39,38,2);
   // секач
   m.fill(57,57,10,10,T.GRASS2);
@@ -246,7 +246,7 @@ LOCS.swamp = { name:'Гнилые топи', w:80, h:80, amb:'swamp', tint:'rgba
   m.start=[40,76];
 }};
 
-LOCS.city = { name:'Мёртвый город Северск', w:80, h:80, dark:0.7, amb:'city', tint:'rgba(60,40,90,0.08)', build(m){
+LOCS.city = { name:'Мёртвый город Вильшанск', w:80, h:80, dark:0.7, amb:'city', tint:'rgba(60,40,90,0.08)', build(m){
   m.t.fill(T.ASPH);
   m.noiseIn(0,0,80,80,T.RUBBLE,0.08);
   const cols=[3,17,47,61], rows=[4,19,34,49,63];
@@ -285,7 +285,7 @@ LOCS.city = { name:'Мёртвый город Северск', w:80, h:80, dark:
   m.rad(39,56,160,7);
   m.shelter(cols[0],rows[3],12,11); m.shelter(cols[2],rows[2],12,11);
   m.house(cols[0],rows[3],12,11,[['e',4,2]]); m.house(cols[2],rows[2],12,11,[['w',4,2]]);
-  m.obj('sign',cols[0]+12,rows[3]+3,{text:'Укрытие'}); m.obj('sign',cols[2]-1,rows[2]+3,{text:'Укрытие'});
+  m.obj('sign',cols[0]+12,rows[3]+3,{text:'Укриття'}); m.obj('sign',cols[2]-1,rows[2]+3,{text:'Укриття'});
   m.stash('ci_st1',cols[0]+2,rows[3]+2,{medkit:2,a545:60,antirad:1});
   m.stash('ci_st2',cols[2]+9,rows[2]+2,{a762:20,armymed:1});
   m.exit(38,79,5,1,'swamp',40,3);

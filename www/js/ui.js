@@ -59,7 +59,7 @@ function nearestEnemy(){ let b=null,bd=1e9; const w=curW(); for(const e of G.ent
 
 // ===================== ТОРГОВЦЫ =====================
 const STOCK={
-  taras:['pm','toz','aksu','a9','a12','a545','bandage','medkit','antirad','vodka','food','bread','energy','jacket','strider'],
+  taras:['pm','toz','aksu','a9','a12','a545','bandage','medkit','antirad','vodka','food','salo','bread','energy','jacket','strider'],
   boroda:['toz','aksu','ak','a12','a545','a939','medkit','antirad','vodka','energy','strider','volny'],
   kuzya:['ak','vss','svd','pkm','a545','a939','a762','a12','medkit','armymed','antirad','food','energy','volny','orderarm','heavy'],
 };
@@ -81,7 +81,7 @@ const DIALOGS={
     const o=[];
     if(S.stage>=3&&S.side.courier===undefined) o.push(['Есть ещё работа?',()=>({t:'Есть. Мой курьер шёл с посылкой через поле аномалий на северо-востоке и не дошёл. Там электричество и воронки, сам понимаешь. Что в посылке, не твоё дело. Принесёшь нераспечатанной — заплачу полторы тысячи.',
       o:[['Принесу.',()=>{ S.side.courier=0; SND.quest(); UI.toast('Новое задание','Посылка курьера'); return null; }],BYE]})]);
-    if(S.side.courier===1&&has('parcel')) o.push(['Вот твоя посылка.',()=>{ take('parcel'); give('money',1500); give('medkit',2); S.side.courier=9; SND.quest(); UI.toast('Задание выполнено','Посылка курьера: +1500 руб., 2 аптечки'); save(); return {t:'Целая. Ну ты молодец. Курьера жалко, хороший был парень. Держи деньги и аптечки, тебе нужнее.',o:[BYE]}; }]);
+    if(S.side.courier===1&&has('parcel')) o.push(['Вот твоя посылка.',()=>{ take('parcel'); give('money',1500); give('medkit',2); S.side.courier=9; SND.quest(); UI.toast('Задание выполнено','Посылка курьера: +1500 грн, 2 аптечки'); save(); return {t:'Целая. Ну ты молодец. Курьера жалко, хороший был парень. Держи деньги и аптечки, тебе нужнее.',o:[BYE]}; }]);
     const lines=['Артефакты не держи в рюкзаке, вешай на пояс. Только смотри, многие фонят.','Если ПДА пищит, значит, рядом артефакт. Ищи у аномалий.','На юге блокпост вояк. Туда не ходи: стреляют без разговоров.','Антирад не забывай. Радиация убивает медленно, но верно.','Ночью без фонаря в Зоне делать нечего. Хорошо, что у тебя он есть.'];
     o.push(TRADE('taras')); o.push(BYE);
     return {t:lines[Math.floor(Math.random()*lines.length)],o};
@@ -106,7 +106,7 @@ const DIALOGS={
     const s=S.side.s2;
     if(s===undefined) return {t:'Эх... Слушай, ты вроде не трус. Я вчера сдуру полез на юг, к блокпосту. Вояки шуганули, я рюкзак бросил и дал дёру. А там всё моё: деньги, документы. Достанешь — заплачу, честно.',
       o:[['Ладно, достану.',()=>{ S.side.s2=0; SND.quest(); UI.toast('Новое задание','Рюкзак Шнурка'); return {t:'Спасибо, брат! Рюкзак где-то в будке у шлагбаума. Вояк там человека четыре, осторожней.',o:[BYE]}; }],['Сам разбирайся.',()=>null]]};
-    if(s===1&&has('backpack')) return {t:'Мой рюкзак! Ну ты даёшь! Держи, как обещал.',o:[['Бывай, Шнурок.',()=>{ take('backpack'); give('money',700); give('medkit',2); S.side.s2=2; SND.money(); UI.toast('Задание выполнено','Рюкзак Шнурка: +700 руб., 2 аптечки'); save(); return null; }]]};
+    if(s===1&&has('backpack')) return {t:'Мой рюкзак! Ну ты даёшь! Держи, как обещал.',o:[['Бывай, Шнурок.',()=>{ take('backpack'); give('money',700); give('medkit',2); S.side.s2=2; SND.money(); UI.toast('Задание выполнено','Рюкзак Шнурка: +700 грн, 2 аптечки'); save(); return null; }]]};
     if(s===2) return {t:'Я теперь только с напарником хожу. Учёный.',o:[BYE]};
     return {t:'Рюкзак в будке у шлагбаума на юге. Удачи.',o:[BYE]};
   },
@@ -117,11 +117,11 @@ const DIALOGS={
         return {t:'Хромой... Его люди хвастались, что «сдали умника в подвал вместо себя». Если твой брат с ними связался, ищи ответы у Хромого. Банда сидит в старом ангаре на северо-востоке. Их там человек восемь. Если пойдёшь, не лезь в лоб. И ключ-карту от «Полюса» поищи, она у Хромого.',o:[TRADE('boroda'),BYE]}; }]]};
     if(S.stage===4) o.push(['Насчёт Хромого...',()=>({t:'Ангар на северо-востоке. Бандиты сидят внутри и у ворот. Хромой в глубине, у ящиков.',o:[BYE]})]);
     if(S.side.s1===undefined&&S.stage>=4) o.push(['Есть работа?',()=>({t:'Есть. Мне нужна «Янтарная слеза», раненых лечить. Ищи у гравитационных аномалий, детектор подскажет. Принесёшь — отдам комбинезон «Странник» и деньгами доплачу.',o:[['Поищу.',()=>{ S.side.s1=0; SND.quest(); UI.toast('Новое задание','Слеза для Бороды'); return null; }],BYE]})]);
-    if(S.side.s1===0&&has('tear')&&reserved('tear')<S.inv.tear) o.push(['Вот твоя «Янтарная слеза».',()=>{ take('tear'); give('strider'); give('money',1000); S.side.s1=1; SND.quest(); UI.toast('Задание выполнено','Слеза для Бороды: комбинезон «Странник», +1000 руб.'); save(); return {t:'Ну спасибо. Держи, как договаривались. Комбез надень в рюкзаке, от радиации спасает.',o:[BYE]}; }]);
+    if(S.side.s1===0&&has('tear')&&reserved('tear')<S.inv.tear) o.push(['Вот твоя «Янтарная слеза».',()=>{ take('tear'); give('strider'); give('money',1000); S.side.s1=1; SND.quest(); UI.toast('Задание выполнено','Слеза для Бороды: комбинезон «Странник», +1000 грн'); save(); return {t:'Ну спасибо. Держи, как договаривались. Комбез надень в рюкзаке, от радиации спасает.',o:[BYE]}; }]);
     if(S.stage>=5&&S.side.raid===undefined) o.push(['Что-то ты хмурый, Борода.',()=>({t:'Хромого ты положил, а его ребята остались. Мои разведчики видели: собираются у дороги на юге, хотят отомстить и базу взять. Поможешь отбиться — не забуду.',
       o:[['Встану с вами.',()=>{ S.side.raid=0; S.flags.k_raid=0; spawnRaid(JOBNEED.raid); SND.siren(true); setTimeout(()=>SND.siren(false),3000); UI.toast('Набег на базу','Бандиты идут с юго-востока! Отбейте базу.'); return null; }],['Не сейчас.',()=>null]]})]);
     if(S.side.raid===0) o.push(['Где бандиты?',()=>({t:'С юго-востока лезут! Стреляй, чего встал!',o:[BYE]})]);
-    if(S.side.raid===1) o.push(['Отбились.',()=>{ S.side.raid=9; give('money',2000); give('a545',90); give('volny'); SND.quest(); UI.toast('Задание выполнено','Набег на базу: комбинезон Вольных, +2000 руб.'); save(); return {t:'Отбились. Ты теперь для Вольных свой. Держи наш комбез, в нём и пуля не так страшна, и фон меньше.',o:[BYE]}; }]);
+    if(S.side.raid===1) o.push(['Отбились.',()=>{ S.side.raid=9; give('money',2000); give('a545',90); give('volny'); SND.quest(); UI.toast('Задание выполнено','Набег на базу: комбинезон Вольных, +2000 грн'); save(); return {t:'Отбились. Ты теперь для Вольных свой. Держи наш комбез, в нём и пуля не так страшна, и фон меньше.',o:[BYE]}; }]);
     o.push(TRADE('boroda')); o.push(BYE);
     const t=S.stage>=5?'Если ты в «Полюс», бери антирад и фонарь. Внизу темно, как в могиле, и там что-то ходит.':'Ну, чего встал? Дело есть или так, поболтать?';
     return {t,o};
@@ -139,7 +139,7 @@ const DIALOGS={
     if(S.stage===5&&!S.flags.power) o.push(['Как попасть в подвал?',()=>({t:'Подвал? Замок там электрический, а сеть мертва двадцать лет. Резервный генератор работает, но рубильники разнесены по крыльям: один в западном, другой в восточном. Включите оба, и замок оживёт. И не трогайте зелёные лужи.',o:[BYE]})]);
     if(S.side.archive===undefined) o.push(['Вы учёный?',()=>({t:'Профессор Гаев, бывший сотрудник «Полюса». Двадцать лет не мог вернуться, теперь сижу в трейлере у ворот. Мне нужны документы: три папки с отчётами сектора 4. Две где-то в корпусе, третья внизу, в подвале. Взамен отдам свой детектор «Сова», он чует артефакты вдвое дальше обычного.',
       o:[['Достану.',()=>{ S.side.archive=0; S.flags.c_archive=S.flags.c_archive||0; SND.quest(); UI.toast('Новое задание','Архив «Полюса»'); return null; }],BYE]})]);
-    if(S.side.archive===1&&(S.inv.doc||0)>=3) o.push(['Вот ваши документы.',()=>{ take('doc',3); give('det2'); give('money',2000); S.side.archive=9; SND.quest(); UI.toast('Задание выполнено','Архив «Полюса»: детектор «Сова», +2000 руб.'); save(); return {t:'Сектор 4... Значит, мы всё-таки не ошиблись. Сердце на станции бьётся пятьдесят два раза в минуту, как человек в покое. Держите «Сову». Она поможет вам больше, чем мне.',o:[BYE]}; }]);
+    if(S.side.archive===1&&(S.inv.doc||0)>=3) o.push(['Вот ваши документы.',()=>{ take('doc',3); give('det2'); give('money',2000); S.side.archive=9; SND.quest(); UI.toast('Задание выполнено','Архив «Полюса»: детектор «Сова», +2000 грн'); save(); return {t:'Сектор 4... Значит, мы всё-таки не ошиблись. Сердце на станции бьётся пятьдесят два раза в минуту, как человек в покое. Держите «Сову». Она поможет вам больше, чем мне.',o:[BYE]}; }]);
     o.push(BYE);
     return {t:'Осторожнее с местными зомби. Это мои бывшие коллеги. Не все, но многие.',o};
   },
@@ -153,7 +153,7 @@ const DIALOGS={
       o:[['Жду.',()=>{ take('part'); give('helm'); if(S.stage<11) advance(11); return {t:'Готово. Пси-шлем, носи не снимая, он работает сам. Город на севере. Наш разведчик Гриня ушёл туда неделю назад и пропал, говорят, Орден держит его в доме на западе. Он знает код к щитку излучателя. Найди его, потом уничтожь вышку. И, Сыч... Лис говорил, что слышит, как Сердце зовёт его по имени. Поторопись.',o:[BYE]}; }]]};
     if(S.stage>=8&&S.side.patrol===undefined) o.push(['Могу ещё чем-то помочь?',()=>({t:'Можешь. Три наших патрульных ушли в обход топей и не вернулись. Тел мы не нашли, сигнал ПДА пропал. Найди их ПДА, хоть узнаем, что случилось. Одного видели у насосной, другого на северо-западе, третьего на юго-востоке.',
       o:[['Найду.',()=>{ S.side.patrol=0; S.flags.c_patrol=S.flags.c_patrol||0; SND.quest(); UI.toast('Новое задание','Пропавший патруль'); return null; }],BYE]})]);
-    if(S.side.patrol===1) o.push(['Я нашёл ПДА патрульных.',()=>{ take('ppda',3); give('money',2500); give('armymed',1); give('fang'); S.side.patrol=9; SND.quest(); UI.toast('Задание выполнено','Пропавший патруль: «Ржавый клык», +2500 руб.'); save(); return {t:'Прыгуны... Значит, гнездо снова разрослось. Спасибо, Сыч. Это клык одного из них, он носил его на счастье. Теперь твой.',o:[BYE]}; }]);
+    if(S.side.patrol===1) o.push(['Я нашёл ПДА патрульных.',()=>{ take('ppda',3); give('money',2500); give('armymed',1); give('fang'); S.side.patrol=9; SND.quest(); UI.toast('Задание выполнено','Пропавший патруль: «Ржавый клык», +2500 грн'); save(); return {t:'Прыгуны... Значит, гнездо снова разрослось. Спасибо, Сыч. Это клык одного из них, он носил его на счастье. Теперь твой.',o:[BYE]}; }]);
     o.push(BYE);
     if(S.stage===8) return {t:'Насосная на северо-востоке. Резонатор там, внутри здания.',o};
     if(S.stage>=11) return {t:'Гриня в плену на западе города. Вышка на северо-востоке. Береги шлем.',o};
@@ -163,7 +163,7 @@ const DIALOGS={
     const o=[];
     if(S.side.nest===undefined) o.push(['Слышал, у тебя проблемы с прыгунами?',()=>({t:'Не проблемы, а убытки! Гнездо на северо-западе, в развалинах. Пять тварей. Мои люди туда за ягодой-аномалкой ходили, теперь не ходят. Выжги гнездо, дам «Пульсар» и денег.',
       o:[['Выжгу.',()=>{ S.side.nest=0; S.flags.k_nest=0; for(let i=0;i<5;i++) if(!S.killed['jn'+i]) { const sp=G.map.ents.find(e=>e.id==='jn'+i); if(sp&&!G.ents.find(e=>e.id==='jn'+i)) spawn(sp); } SND.quest(); UI.toast('Новое задание','Гнездо прыгунов'); return null; }],BYE]})]);
-    if(S.side.nest===1) o.push(['Гнездо уничтожено.',()=>{ give('pulsar'); give('money',1500); S.side.nest=9; SND.quest(); UI.toast('Задание выполнено','Гнездо прыгунов: «Пульсар», +1500 руб.'); save(); return {t:'Вот это я понимаю, сервис! Держи.',o:[BYE]}; }]);
+    if(S.side.nest===1) o.push(['Гнездо уничтожено.',()=>{ give('pulsar'); give('money',1500); S.side.nest=9; SND.quest(); UI.toast('Задание выполнено','Гнездо прыгунов: «Пульсар», +1500 грн'); save(); return {t:'Вот это я понимаю, сервис! Держи.',o:[BYE]}; }]);
     o.push(TRADE('kuzya')); o.push(BYE);
     return {t:'Кузя, торговля в любую погоду. Даже в выброс, только из укрытия. Смотри, чего есть.',o};
   },
@@ -171,7 +171,7 @@ const DIALOGS={
     const s=S.side.s3;
     if(s===undefined) return {t:'На востоке топей живёт Старый секач. Кабан размером с «Ниву». Троих наших положил. Убьёшь — отдам свой «Винторез». Мне без ребят он без надобности.',
       o:[['Убью.',()=>{ S.side.s3=0; SND.quest(); UI.toast('Новое задание','Старый секач'); return {t:'Он пасётся на поляне на юго-востоке. Не стой у него на пути, когда он разгоняется.',o:[BYE]}; }],BYE]};
-    if(s===1) return {t:'Ты его завалил?! Покажи клык... Точно он. Держи, заслужил.',o:[['Спасибо.',()=>{ take('secach'); give('vss'); give('a939',40); give('money',1500); S.side.s3=2; SND.quest(); UI.toast('Задание выполнено','Старый секач: ВСС «Винторез», +1500 руб.'); save(); return null; }]]};
+    if(s===1) return {t:'Ты его завалил?! Покажи клык... Точно он. Держи, заслужил.',o:[['Спасибо.',()=>{ take('secach'); give('vss'); give('a939',40); give('money',1500); S.side.s3=2; SND.quest(); UI.toast('Задание выполнено','Старый секач: ВСС «Винторез», +1500 грн'); save(); return null; }]]};
     if(s===2) return {t:'За ребят спасибо.',o:[BYE]};
     return {t:'Секач на юго-востоке топей. Осторожно.',o:[BYE]};
   },
@@ -253,7 +253,7 @@ const UI={
     $('psiBar').style.width=Math.min(100,G.psiRate*10*(1-stats().psip))+'%';
     const id=S.slots[S.act]; const w=id?ITEMS[id]:null;
     $('wName').textContent=w?w.n:'Без оружия'; $('wAmmo').textContent=w?((G.p.reloadT>0?'…':(S.mag[id]||0))+' / '+(S.inv[w.ammo]||0)):'';
-    $('money').textContent=S.money+' ₽'; const hh=Math.floor(S.tod||0), mm=Math.floor(((S.tod||0)%1)*60); $('clock').textContent=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm+({rain:' ☂',fog:' ≋'}[S.weather]||'');
+    $('money').textContent=S.money+' ₴'; const hh=Math.floor(S.tod||0), mm=Math.floor(((S.tod||0)%1)*60); $('clock').textContent=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm+({rain:' ☂',fog:' ≋'}[S.weather]||'');
     const q=mainQuest(); let qt=q?q.d:''; if(q&&q.cnt) qt+=' ('+(S.flags[q.cnt]||0)+'/'+q.need+')';
     if(G.emission) qt=(G.emission.phase==='warn'?'ВЫБРОС через '+Math.ceil(G.emission.t)+' с! Беги в укрытие!':'ВЫБРОС!');
     $('quest').textContent=qt; $('quest').classList.toggle('alarm',!!G.emission);
@@ -287,7 +287,7 @@ const UI={
   renderInv(body,title){
     title.textContent='Рюкзак'; const st=stats();
     const top=document.createElement('div'); top.className='stats';
-    top.innerHTML='<span>Здоровье <b>'+Math.round(S.hp)+'</b></span><span>Радиация <b>'+Math.round(S.rad)+'</b></span><span>Защита <b>'+Math.round(st.arm*100)+'%</b></span><span>Антирад <b>'+Math.round(st.radp*100)+'%</b></span><span>Пси <b>'+Math.round(st.psip*100)+'%</b></span><span>Деньги <b>'+S.money+' ₽</b></span>';
+    top.innerHTML='<span>Здоровье <b>'+Math.round(S.hp)+'</b></span><span>Радиация <b>'+Math.round(S.rad)+'</b></span><span>Защита <b>'+Math.round(st.arm*100)+'%</b></span><span>Антирад <b>'+Math.round(st.radp*100)+'%</b></span><span>Пси <b>'+Math.round(st.psip*100)+'%</b></span><span>Деньги <b>'+S.money+' ₴</b></span>';
     body.appendChild(top);
     const h=(t)=>{ const e=document.createElement('h3'); e.textContent=t; body.appendChild(e); };
     h('Снаряжение');
@@ -304,15 +304,15 @@ const UI={
         UI.row(body,it.n+(n>1?' ×'+n:''),UI.itemSub(id),btns); } }
   },
   renderTrade(body,title,k){
-    title.textContent='Торговля · '+S.money+' ₽';
+    title.textContent='Торговля · '+S.money+' ₴';
     const wrap=document.createElement('div'); wrap.className='cols'; const L=document.createElement('div'), R=document.createElement('div'); wrap.appendChild(L); wrap.appendChild(R); body.appendChild(wrap);
     L.innerHTML='<h3>Купить</h3>'; R.innerHTML='<h3>Продать</h3>';
     for(const id of STOCK[k]){ const it=ITEMS[id]; const pr=it.price; const nm=it.t==='ammo'?it.n+' ('+it.pack+' шт.)':it.n;
-      UI.row(L,nm,UI.itemSub(id)+(it.t==='weapon'||it.t==='armor'?(has(id)?' · есть':''):(S.inv[id]?' · у тебя '+S.inv[id]:'')),[[pr+' ₽',()=>{ if(S.money<pr){ msg('Не хватает денег','#d66'); return; } S.money-=pr; give(id,it.t==='ammo'?it.pack:1); SND.money(); UI.cur.kind='trade'; $('pTitle').textContent='Торговля · '+S.money+' ₽'; },S.money<pr]]); }
+      UI.row(L,nm,UI.itemSub(id)+(it.t==='weapon'||it.t==='armor'?(has(id)?' · есть':''):(S.inv[id]?' · у тебя '+S.inv[id]:'')),[[pr+' ₴',()=>{ if(S.money<pr){ msg('Не хватает денег','#d66'); return; } S.money-=pr; give(id,it.t==='ammo'?it.pack:1); SND.money(); UI.cur.kind='trade'; $('pTitle').textContent='Торговля · '+S.money+' ₴'; },S.money<pr]]); }
     const ids=Object.keys(S.inv).filter(id=>ITEMS[id]&&ITEMS[id].t!=='quest'&&S.inv[id]-reserved(id)>0);
     if(!ids.length) R.innerHTML+='<p class="hint">Нечего продать. Надетое и пояс не продаются.</p>';
     for(const id of ids){ const it=ITEMS[id]; const free=S.inv[id]-reserved(id); const pr=sellPrice(id); const lot=it.t==='ammo'?Math.min(free,it.pack):1;
-      UI.row(R,it.n+' ×'+free,it.t==='ammo'?'Продать '+lot+' шт.':UI.itemSub(id),[['+'+pr*lot+' ₽',()=>{ take(id,lot); S.money+=pr*lot; if(it.t==='weapon'&&!has(id)) delete S.mag[id]; SND.money(); }]]); }
+      UI.row(R,it.n+' ×'+free,it.t==='ammo'?'Продать '+lot+' шт.':UI.itemSub(id),[['+'+pr*lot+' ₴',()=>{ take(id,lot); S.money+=pr*lot; if(it.t==='weapon'&&!has(id)) delete S.mag[id]; SND.money(); }]]); }
   },
   renderPda(body,title){
     title.textContent='ПДА'; const tabs=['Задания','Карта','Записи','Итоги']; const tb=$('pTabs');
@@ -332,7 +332,7 @@ const UI={
       g.fillStyle='#fff'; g.beginPath(); g.arc(G.p.x*k,G.p.y*k,4*DPR,0,7); g.fill(); g.strokeStyle='#000'; g.stroke();
       body.innerHTML='<h3>'+m.name+'</h3>'; body.appendChild(cvm); body.innerHTML+=''; const lg=document.createElement('p'); lg.className='hint'; lg.innerHTML='<span style="color:#fff">●</span> ты · <span style="color:#fc3">●</span> цель · <span style="color:#ff8a3a">●</span> доп. задание · <span style="color:#e8c860">●</span> торговец · <span style="color:#6c6">●</span> сталкеры · <span style="color:#5af">□</span> укрытия'; body.appendChild(lg); }
     if(tab===2){ for(const k of [...S.notes].reverse()){ const n=NOTES[k]; const d=document.createElement('div'); d.className='note'; d.innerHTML='<b>'+n.t+'</b><p>'+n.x.replace(/\n/g,'<br>')+'</p>'; body.appendChild(d); } }
-    if(tab===3){ body.innerHTML='<div class="stats big"><span>Убито врагов <b>'+S.stats.kills+'</b></span><span>Артефактов найдено <b>'+S.stats.arts+'</b></span><span>Время в Зоне <b>'+Math.round(S.stats.time/60)+' мин</b></span><span>Деньги <b>'+S.money+' ₽</b></span></div><p class="hint">Сохранение автоматическое: при переходе между локациями, у костра и каждые 20 секунд.</p>'; }
+    if(tab===3){ body.innerHTML='<div class="stats big"><span>Убито врагов <b>'+S.stats.kills+'</b></span><span>Артефактов найдено <b>'+S.stats.arts+'</b></span><span>Время в Зоне <b>'+Math.round(S.stats.time/60)+' мин</b></span><span>Деньги <b>'+S.money+' ₴</b></span></div><p class="hint">Сохранение автоматическое: при переходе между локациями, у костра и каждые 20 секунд.</p>'; }
   },
   renderMenu(body,title){
     title.textContent='Пауза';

@@ -98,7 +98,8 @@ button.big{display:block;width:min(100%,360px);margin:8px 0;padding:12px;font-si
 #screen{background:rgba(6,8,5,.96);align-items:flex-start;touch-action:pan-y}
 .mwrap{text-align:center;max-width:520px}
 .sign{font-size:44px;color:var(--accent);line-height:1}
-.logo{font-size:clamp(46px,10vw,84px);letter-spacing:.28em;margin:4px 0 0;color:#e6dcb0;font-weight:900;text-shadow:0 0 30px rgba(201,162,39,.25)}
+.logo{font-size:clamp(40px,9vw,76px);letter-spacing:.2em;margin:4px 0 0;color:#e6dcb0;font-weight:900;text-shadow:0 0 30px rgba(201,162,39,.25)}
+.logo .nl{display:block;font-size:.32em;letter-spacing:.5em;color:var(--accent);font-weight:600;margin-bottom:2px}
 .logo small{display:block;font-size:.26em;letter-spacing:.42em;color:var(--accent);font-weight:normal;margin-top:4px;text-transform:uppercase}
 .tag{color:var(--mute);font-size:13px}
 .mbtns{display:flex;flex-direction:column;gap:8px;align-items:center;margin:18px 0}

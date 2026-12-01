@@ -167,7 +167,7 @@ function spawnRaid(n){ for(let i=0;i<n;i++){ const e=spawn({type:'bandit',x:(36+
 function onKill(e){
   if(e.tag&&e.tag.startsWith('job:')){ const j=e.tag.slice(4); S.flags['k_'+j]=(S.flags['k_'+j]||0)+1; const n=S.flags['k_'+j], need=JOBNEED[j];
     if(S.side[j]===0){ if(n>=need){ S.side[j]=1; SND.quest(); UI.toast(SIDE[j].t,SIDE[j].stages[1]); } else msg(JOBTEXT[j]+': '+n+'/'+need); } }
-  if(e.id==='hawk'&&S.side.hawk===0){ S.side.hawk=9; give('money',3000); SND.quest(); UI.toast('Ястреб убит','Вольные перевели 3000 руб. по рации'); }
+  if(e.id==='hawk'&&S.side.hawk===0){ S.side.hawk=9; give('money',3000); SND.quest(); UI.toast('Ястреб убит','Вольные перевели 3000 грн по рации'); }
   if(e.tag==='farmdog'){ S.flags.farmdogs=(S.flags.farmdogs||0)+1; if(S.stage===1){ if(S.flags.farmdogs>=6) advance(2); else msg('Псов на ферме: '+S.flags.farmdogs+'/6'); } }
   if(e.id==='hromoy') msg('Хромой мёртв. Обыщи тело.','#c9a227');
   if(e.id==='shadeboss') msg('Тишина... Ищи следы Лиса.','#c9a227');
@@ -196,7 +196,7 @@ function playerFire(){
   if(S.mag[id]===0&&has(w.ammo)) setTimeout(()=>{ if(G.state==='play') startReload(); },150);
 }
 function swapWeapon(){ if(G.p.reloadT>0) return; const o=1-S.act; if(S.slots[o]){ S.act=o; SND.click(); msg(ITEMS[S.slots[o]].n); } }
-function quickHeal(){ for(const id of ['medkit','armymed','bandage','food','bread']){ if(has(id)){ useItem(id); return; } } msg('Нечем лечиться','#d66'); }
+function quickHeal(){ for(const id of ['medkit','armymed','bandage','food','salo','bread']){ if(has(id)){ useItem(id); return; } } msg('Нечем лечиться','#d66'); }
 function useItem(id){
   const it=ITEMS[id]; if(!it||!has(id)) return;
   if(it.t==='med'){ take(id); if(it.hp) S.hp=Math.min(100,S.hp+it.hp); if(it.rad) S.rad=Math.max(0,S.rad+it.rad); if(it.stam) S.stam=Math.min(100,S.stam+it.stam); if(it.drunk) G.drunk=12; if(it.boost) G.boost=it.boost; SND.pickup(); msg('Использовано: '+it.n,'#8c8'); }
@@ -443,7 +443,7 @@ function pickObj(o){ S.taken['o:'+o.key]=1; give(o.item); SND.pickup(); msg('В�
   save(); }
 function lootBody(b){
   b.searched=true; const got=[];
-  for(const k in b.loot){ const n=b.loot[k]; if(k==='money'){ S.money+=n; got.push(n+' руб.'); SND.money(); } else { give(k,n); got.push(ITEMS[k].n+(n>1?' ×'+n:'')); } }
+  for(const k in b.loot){ const n=b.loot[k]; if(k==='money'){ S.money+=n; got.push(n+' грн'); SND.money(); } else { give(k,n); got.push(ITEMS[k].n+(n>1?' ×'+n:'')); } }
   if(got.length){ msg('Найдено: '+got.join(', '),'#8c8'); SND.pickup(); } else msg('Ничего полезного','#999');
 }
 function openStash(s){ S.taken['s:'+s.key]=1; const got=[]; for(const k in s.items){ give(k,s.items[k]); got.push(ITEMS[k].n+(s.items[k]>1?' ×'+s.items[k]:'')); } SND.pickup(); msg('Тайник: '+got.join(', '),'#8c8'); save(); }

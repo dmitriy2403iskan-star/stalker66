@@ -32,17 +32,17 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk out/Zona-Ten-Otchuzhdeniya.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/No-Longer-Silent.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Zona-APK
-          path: out/Zona-Ten-Otchuzhdeniya.apk
+          name: No-Longer-Silent-APK
+          path: out/No-Longer-Silent.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Зона — сборка ${{ github.run_number }}
-          body: Скачай файл Zona-Ten-Otchuzhdeniya.apk и установи на телефон (разреши установку из неизвестных источников).
-          files: out/Zona-Ten-Otchuzhdeniya.apk
+          name: No Longer Silent — сборка ${{ github.run_number }}
+          body: Скачай файл No-Longer-Silent.apk и установи на телефон (разреши установку из неизвестных источников).
+          files: out/No-Longer-Silent.apk
