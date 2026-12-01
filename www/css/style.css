@@ -149,3 +149,25 @@ body.fps #bFire{display:flex;align-items:center;justify-content:center;backgroun
 #topR .tb{border-color:rgba(201,162,39,.35)}
 #toast{transform:translate(-50%,-30px);opacity:0;transition:transform .35s,opacity .35s}
 #toast.show{transform:translate(-50%,0);opacity:1}
+
+/* ---- прицел, граната, кровотечение, кат-сцены, мастерская ---- */
+.rb2{display:none}
+body.fps .rb2{display:flex;position:absolute;width:54px;height:54px;border-radius:50%;align-items:center;justify-content:center;color:#e6dcb0;background:radial-gradient(circle at 40% 35%,rgba(70,76,56,.6),rgba(20,24,16,.7));border:1px solid rgba(201,162,39,.35)}
+body.fps #bAim{right:calc(244px + var(--sr));bottom:calc(84px + var(--sb))}
+body.fps #bAim.on{background:radial-gradient(circle at 40% 35%,rgba(201,162,39,.8),rgba(110,80,10,.7));color:#111}
+body.fps #bGren{right:calc(160px + var(--sr));bottom:calc(164px + var(--sb))}
+body.fps #bGren[hidden]{display:none}
+#bGren small{position:absolute;right:2px;bottom:0;font-size:11px;font-weight:bold;color:#e8c860}
+#bleed{font-size:11px;color:#ff7a6a;font-weight:bold;letter-spacing:.05em;animation:blink 1s infinite;padding-left:20px}
+#cine{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;justify-content:center;pointer-events:auto}
+#cine .lb{position:absolute;left:0;right:0;height:13vh;background:#000}
+#cine .top{top:0}#cine .bot{bottom:0}
+#cineText{position:relative;z-index:1;max-width:min(80vw,640px);margin-bottom:16vh;text-align:center;font-size:clamp(15px,2.6vw,20px);line-height:1.5;color:#efe6c4;text-shadow:0 2px 8px #000;opacity:0}
+#cineText.in{animation:cin .7s ease forwards}
+#cineText b{display:block;color:var(--accent);font-size:12px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}
+@keyframes cin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#cine .skip{position:absolute;bottom:4vh;right:20px;z-index:2;color:#888;font-size:11px}
+.pips{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}.pips i{width:10px;height:6px;background:#333;border:1px solid #555}.pips i.on{background:var(--accent);border-color:var(--accent)}
+@media (max-height:420px){ body.fps #bAim{right:calc(206px + var(--sr));bottom:calc(66px + var(--sb));width:48px;height:48px} body.fps #bGren{right:calc(136px + var(--sr));bottom:calc(136px + var(--sb));width:48px;height:48px} }
+
+body.incine #hud{visibility:hidden}

@@ -7,8 +7,8 @@ android {
         applicationId 'com.zona.ten'
         minSdk 21
         targetSdk 34
-        versionCode 5
-        versionName '2.2'
+        versionCode 6
+        versionName '2.5'
         vectorDrawables.useSupportLibrary = false
     }
     sourceSets {

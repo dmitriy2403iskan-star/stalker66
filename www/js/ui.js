@@ -29,11 +29,12 @@ function setupInput(){
   tl.addEventListener('touchend',end,{passive:false}); tl.addEventListener('touchcancel',end,{passive:false});
   // мышь
   tl.addEventListener('mousemove',e=>{ if(!S||!G.map) return; if(R3.on){ if(document.pointerLockElement){ R3.yaw+=e.movementX*0.0025*CFG.sens; R3.pitch=Math.max(-1.25,Math.min(1.25,R3.pitch-e.movementY*0.0025*CFG.sens)); } return; } IN.mouseAim=true; IN.aiming=false; IN.mwx=(e.clientX*DPR-cv.width/2)/ZOOM+G.cam.x; IN.mwy=(e.clientY*DPR-cv.height/2)/ZOOM+G.cam.y; });
-  tl.addEventListener('mousedown',e=>{ SND.init(); if(G.state==='play'){ if(R3.on){ if(!document.pointerLockElement){ try{ tl.requestPointerLock(); }catch(err){} return; } IN.firing=true; return; } IN.mouseAim=true; IN.firing=true; } });
+  tl.addEventListener('contextmenu',e=>{ e.preventDefault(); if(G.state==='play'&&R3.on) toggleAds(); });
+  tl.addEventListener('mousedown',e=>{ SND.init(); if(e.button===2) return; if(G.state==='play'){ if(R3.on){ if(!document.pointerLockElement){ try{ tl.requestPointerLock(); }catch(err){} return; } IN.firing=true; return; } IN.mouseAim=true; IN.firing=true; } });
   document.addEventListener('mousemove',e=>{ if(R3.on&&document.pointerLockElement&&e.target!==tl&&G.state==='play'){ R3.yaw+=e.movementX*0.0025*CFG.sens; R3.pitch=Math.max(-1.25,Math.min(1.25,R3.pitch-e.movementY*0.0025*CFG.sens)); } });
   window.addEventListener('mouseup',()=>{ if(!IN.rstick&&!IN.fireHeld) IN.firing=false; });
   window.addEventListener('keydown',e=>{ IN.keys[e.code]=true; SND.init(); if(G.state==='play'){
-      if(e.code==='KeyR') startReload(); if(e.code==='KeyE'||e.code==='KeyF') doInteract(); if(e.code==='KeyQ') swapWeapon(); if(e.code==='KeyB'||e.code==='KeyG') throwBolt(); if(e.code==='KeyH') quickHeal();
+      if(e.code==='KeyR') startReload(); if(e.code==='KeyE'||e.code==='KeyF') doInteract(); if(e.code==='KeyQ') swapWeapon(); if(e.code==='KeyB'||e.code==='KeyG') throwBolt(); if(e.code==='KeyH') quickHeal(); if(e.code==='KeyZ') toggleAds(); if(e.code==='KeyT') playerGren();
       if(e.code==='KeyI'||e.code==='Tab'){ e.preventDefault(); UI.panel('inv'); } if(e.code==='KeyP'||e.code==='KeyM') UI.panel('pda'); }
     if(e.code==='Escape') window.onBack(); applySticks(); });
   window.addEventListener('keyup',e=>{ IN.keys[e.code]=false; applySticks(); });
@@ -45,6 +46,8 @@ function setupInput(){
   bf.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches) if(IN.fireTouch&&t.identifier===IN.fireTouch.id){ const f=IN.fireTouch; R3.yaw+=(t.clientX-f.lx)*0.0055*CFG.sens; R3.pitch=Math.max(-1.2,Math.min(1.2,R3.pitch-(t.clientY-f.ly)*0.0045*CFG.sens)); f.lx=t.clientX; f.ly=t.clientY; } },{passive:false});
   bf.addEventListener('mousedown',e=>{ e.preventDefault(); e.stopPropagation(); IN.fireHeld=true; IN.firing=true; });
   window.addEventListener('mouseup',()=>{ if(IN.fireHeld&&!IN.fireTouch){ IN.fireHeld=false; IN.firing=false; } });
+  bind('bAim',()=>{ if(G.state==='play') toggleAds(); });
+  bind('bGren',()=>{ playerGren(); });
   bind('bUse',()=>{ if(G.state==='play') doInteract(); });
   bind('bReload',()=>{ if(G.state==='play') startReload(); });
   bind('bSwap',()=>{ if(G.state==='play') swapWeapon(); });
@@ -54,7 +57,7 @@ function setupInput(){
   bind('bPda',()=>{ if(G.state==='play') UI.panel('pda'); });
   bind('bMenu',()=>{ if(G.state==='play') UI.pause(); });
 }
-function lookMove(t){ if(!R3.on||!IN.look||t.identifier!==IN.look.id||G.state!=='play') return; const dx=t.clientX-IN.look.lx, dy=t.clientY-IN.look.ly; IN.look.lx=t.clientX; IN.look.ly=t.clientY; R3.yaw+=dx*0.0055*CFG.sens; R3.pitch=Math.max(-1.2,Math.min(1.2,R3.pitch-dy*0.0045*CFG.sens)); }
+function lookMove(t){ if(!R3.on||!IN.look||t.identifier!==IN.look.id||G.state!=='play') return; const dx=t.clientX-IN.look.lx, dy=t.clientY-IN.look.ly; IN.look.lx=t.clientX; IN.look.ly=t.clientY; const zf=R3.cam?R3.cam.fov/72:1; R3.yaw+=dx*0.0055*CFG.sens*zf; R3.pitch=Math.max(-1.2,Math.min(1.2,R3.pitch-dy*0.0045*CFG.sens*zf)); }
 function nearestEnemy(){ let b=null,bd=1e9; const w=curW(); for(const e of G.ents){ if(!hostile('player',e.fac)||e.nofight) continue; const d=dist(e,G.p); if(w&&d>w.range) continue; if(ET[e.type].invis&&e.reveal<=0&&d>80) continue; if(d<bd&&los(G.p,e)){ bd=d; b=e; } } return b; }
 
 // ===================== ТОРГОВЦЫ =====================
@@ -190,6 +193,8 @@ const DIALOGS={
   roamer(){ const e=G.interact&&G.interact.o; const l=['Здорово, сталкер. Тихо сегодня, даже подозрительно.','Идём к костру, отдохнуть. Компанию составишь?','Видел аномалию у дороги? Мы туда болт кинули — до сих пор трещит.','Береги патроны, их тут на деревьях не растёт.','Говорят, Сердце на станции бьётся, как живое. Я туда ни ногой.','Мы с ребятами на юг, хабар сдавать.'];
     const o=[]; if(e&&!e.tipGiven) o.push(['Есть наводка на тайник? (300 ₴)',()=>{ if(S.money<300) return {t:'Без денег наводки не даю, не обессудь.',o:[BYE]}; S.money-=300; e.tipGiven=true; if(!giveTip('Сталкер '+e.name+' поделился координатами')) { S.money+=300; return {t:'Да вроде всё уже вычистили. Оставь деньги себе.',o:[BYE]}; } return {t:'Держи. Только никому, договорились?',o:[BYE]}; }]);
     o.push(BYE); return {t:l[Math.floor(Math.random()*l.length)],o}; },
+  tech(){ const e=G.interact&&G.interact.o; return {t:(e&&e.name==='Гайка'?'Гайка я. Любой ствол доведу до ума: урон, точность, магазин. Были бы гривны.':'Сверчок, механик Вольных. Принёс железо? Посмотрим, что можно сделать.'),
+    o:[['Прокачать оружие',()=>{ UI.panel('upgrade'); return 'keep'; }],['Как прокачка работает?',()=>({t:'Три направления: урон, точность и магазин. У каждого три уровня. Чем дороже ствол, тем дороже работа. Прокачка остаётся с оружием навсегда.',o:[['Понял.',()=>{ UI.panel('upgrade'); return 'keep'; }],BYE]})],BYE]}; },
   lis(){
     if(S.stage===14) return {t:'Сыч?.. Ты... ты настоящий? Сердце показывало мне тебя сто раз. Каждый раз ты умирал.',
       o:[['Я настоящий. Пошли домой, Лис.',()=>({t:'Подожди. Оно говорит со мной. Сердце не исполняет желания, Сыч. Оно их ест. Орден, Страж, Тени — это всё те, кто чего-то просил. Его можно разбить, тогда Зона начнёт умирать. А можно... попросить. Оно даст всё. Но заберёт тебя.',
@@ -218,7 +223,7 @@ const UI={
   confirm(text,yes){ UI.screen('<h2>Подтверждение</h2><p>'+text+'</p>',[['Да',yes],['Нет',()=>{ $('screen').hidden=true; }]]); },
   intro(){ $('menu').hidden=true; G.state='intro';
     UI.screen('<div class="eyebrow">Часть 1</div><h1>Проводник</h1><p class="story">'+NOTES.intro.x.replace(/\n/g,'<br>')+'</p><p class="hint">'+(R3.on?'Левая половина экрана — ходьба (до упора — бег). Правая — обзор: веди пальцем. Красная кнопка — огонь. Жёлтый ромб вверху показывает цель задания.':'Левая половина экрана — ходьба (толкни до упора — бег). Правая — прицел: лёгкое касание целится, сильное — стреляет. Жёлтая стрелка показывает цель задания.')+'</p>',
-      [['Войти в Зону',()=>{ $('screen').hidden=true; newGame(); $('hud').hidden=false; UI.toast('Задание',MAIN[0].d); }]]); },
+      [['Войти в Зону',()=>{ $('screen').hidden=true; newGame(); $('hud').hidden=false; UI.cine([{t:'Ветрянка. Последняя деревня перед Зоной. Дальше только лес и колючка.'},{who:'ПДА, Тарас',t:'Новенький? Заходи в бункер, не стой на дороге. Тут бесплатно только пули.'},{t:'Где-то там Лис. Начну с торговца.'}],()=>UI.toast('Задание',MAIN[0].d)); }]]); },
   screen(html,btns){ const s=$('screen'); $('scrText').innerHTML=html; const b=$('scrBtns'); b.innerHTML='';
     for(const [t,f] of btns){ const el=document.createElement('button'); el.textContent=t; el.onclick=()=>{ SND.init(); f(); }; b.appendChild(el); } s.hidden=false; s.scrollTop=0; },
   chapter(n){ G.state='cutscene'; save();
@@ -229,13 +234,14 @@ const UI={
       [['Загрузить сохранение',()=>{ $('screen').hidden=true; continueGame(); }],['В главное меню',()=>{ $('screen').hidden=true; UI.showMenu(); }]]),900); },
   ending(){
     UI.openDialog('Сердце Зоны','Кристалл бьётся в такт твоему пульсу. Пятьдесят два удара в минуту. В голове звучит голос, не мужской и не женский: «Проси».',
-      [['Разбить Сердце',()=>{ UI.finale('a'); return null; }],['Попросить: «Хочу, чтобы Зона стала моей»',()=>{ UI.finale('b'); return null; }],['Отойти',()=>null]]);
+      [['Разбить Сердце',()=>{ UI.finale('a'); return null; }],...(Object.keys(SIDE).filter(k=>sideDone(k)).length>=6?[['Позвать Вольных: пусть Сердце стерегут люди, а не фанатики',()=>{ UI.finale('c'); return null; }]]:[]),['Попросить: «Хочу, чтобы Зона стала моей»',()=>{ UI.finale('b'); return null; }],['Отойти',()=>null]]);
   },
   finale(k){ G.state='cutscene'; $('dlg').hidden=true; SND.boom(); try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
     const st='<p class="hint">Убито: '+S.stats.kills+' · Найдено артефактов: '+S.stats.arts+' · Время в Зоне: '+Math.round(S.stats.time/60)+' мин.</p>';
     const A='<div class="eyebrow">Финал</div><h1>Тишина</h1><p class="story">Я бил прикладом, пока кристалл не треснул. Свет погас, и впервые за двадцать лет над станцией стало тихо. Страж, Тени, голоса — всё ушло вместе с ним.<br><br>Мы с Лисом шли на юг четыре дня. Аномалии гасли у нас на глазах, артефакты в рюкзаке превращались в обычные камни. Зона умирала, медленно, как старый зверь.<br><br>На Ветрянке Сёма всё так же играл у костра. Тарас ворчал, что торговле конец. А я сидел и слушал тишину.</p>';
     const B='<div class="eyebrow">Финал</div><h1>Голос Сердца</h1><p class="story">«Хорошо», — ответило Сердце.<br><br>Я почувствовал каждую аномалию от станции до Ветрянки, каждого пса в лесу, каждого сталкера у костра. Я видел, как Лис уходит на юг, оглядываясь. Он звал меня, но я уже не помнил своего имени.<br><br>Говорят, теперь у Северной станции стоит новый Страж. Он не нападает первым. Он просто ждёт того, кто придёт и попросит.</p>';
-    UI.screen((k==='a'?A:B)+st,[['В главное меню',()=>{ $('screen').hidden=true; UI.showMenu(); }]]); },
+    const C='<div class="eyebrow">Финал</div><h1>Проводники</h1><p class="story">Я не стал ни бить, ни просить. Я вызвал по рации Мару.<br><br>Вольные пришли на станцию через два дня, со всеми, кому мы помогли по дороге: Борода, Ива, Ёрш, Гриня, даже Толик с Ветрянки. Сердце окружили кольцом из людей, которым от него ничего не нужно. Оно билось всё тише и наконец замолчало.<br><br>Зона осталась жить, но больше не звала. Мы с Лисом водим новичков от Ветрянки до топей. Говорят, лучших проводников в Зоне нет.</p>';
+    UI.screen((k==='a'?A:k==='c'?C:B)+st,[['В главное меню',()=>{ $('screen').hidden=true; UI.showMenu(); }]]); },
   about(fromMenu){ UI.screen('<div class="eyebrow">Об игре</div><h1>Зона: Тень Отчуждения</h1><p class="story">Неофициальная некоммерческая фанатская игра, вдохновлённая жанром и атмосферой игр о Зоне отчуждения, в том числе серией S.T.A.L.K.E.R.</p><p class="story">Игра не связана с GSC Game World и не одобрена ею. S.T.A.L.K.E.R. является товарным знаком GSC Game World. Все персонажи, сюжет, диалоги, локации, модели и код этой игры созданы с нуля и не взяты из оригинальных игр.</p><p class="hint">3D-движок: Three.js (лицензия MIT).</p>',[['Назад',()=>{ $('screen').hidden=true; if(!fromMenu) UI.panel('menu'); }]]); },
   settings(fromMenu){ const q=CFG.quality==='high'?'Высокая':'Низкая', md=CFG.mode==='3d'?'3D, от первого лица':'2D, вид сверху';
     UI.screen('<div class="eyebrow">Настройки</div><h1>Настройки</h1><p class="hint">Графика и режим применяются после перезапуска. Прогресс сохранится.</p>',
@@ -244,6 +250,9 @@ const UI={
        ['Чувствительность обзора: '+CFG.sens.toFixed(1),()=>{ CFG.sens=CFG.sens>=2?0.5:Math.round((CFG.sens+0.25)*100)/100; saveCfg(); UI.settings(fromMenu); }],
        ['Об игре',()=>UI.about(fromMenu)],
        ['Назад',()=>{ $('screen').hidden=true; if(!fromMenu) UI.panel('menu'); }]]); },
+  cine(lines,cb){ G.state='cutscene'; IN.lstick=IN.look=null; IN.firing=false; const el=$('cine'); el.hidden=false; document.body.classList.add('incine'); const tx=$('cineText'); let i=0, timer=null;
+    const next=()=>{ clearTimeout(timer); if(i>=lines.length){ el.hidden=true; document.body.classList.remove('incine'); G.state='play'; if(cb) cb(); return; } const ln=lines[i++]; tx.classList.remove('in'); void tx.offsetWidth; tx.innerHTML=(ln.who?'<b>'+ln.who+'</b>':'')+ln.t; tx.classList.add('in'); timer=setTimeout(next,Math.max(2600,ln.t.length*55)); };
+    el.onclick=next; next(); },
   pause(){ G.state='pause'; IN.lstick=IN.rstick=null; applySticks(); UI.panel('menu'); },
   toast(title,text){ const t=$('toast'); t.innerHTML='<b>'+title+'</b><span>'+text+'</span>'; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); clearTimeout(UI._tt); UI._tt=setTimeout(()=>t.classList.remove('show'),4200); },
   msg(text,col){ const box=$('msgs'); const d=document.createElement('div'); if(text.startsWith('ПДА · ')){ d.className='pda'; const i=text.indexOf(':'); d.innerHTML='<b>'+text.slice(6,i).replace(/</g,'')+'</b>'+text.slice(i+1).replace(/</g,''); col=null; } else d.textContent=text; if(col) d.style.color=col; box.appendChild(d); while(box.children.length>4) box.removeChild(box.firstChild); setTimeout(()=>{ d.classList.add('fade'); setTimeout(()=>d.remove(),800); },5000); },
@@ -262,6 +271,7 @@ const UI={
     $('quest').textContent=qt; $('quest').classList.toggle('alarm',!!G.emission);
     $('bHeal').classList.toggle('dim',!['medkit','armymed','bandage','food','bread'].some(has));
     $('bSwap').classList.toggle('dim',!S.slots[1-S.act]);
+    const gn=S.inv.f1||0; $('bGren').hidden=!gn; $('grenN').textContent=gn; $('bAim').classList.toggle('on',!!G.ads); $('bleed').hidden=!S.bleed; $('bleed').textContent='Кровотечение'+(S.bleed>1?' ×'+S.bleed:'');
   },
   // ---- диалоги
   dialog(e){ const f=DIALOGS[e.dlg]; if(!f) return; const n=f(); UI.openDialog(e.name,n.t,n.o); },
@@ -280,6 +290,7 @@ const UI={
     else if(c.kind==='trade') UI.renderTrade(body,title,c.arg);
     else if(c.kind==='pda') UI.renderPda(body,title);
     else if(c.kind==='menu') UI.renderMenu(body,title);
+    else if(c.kind==='upgrade') UI.renderUpgrade(body,title);
   },
   row(parent,name,sub,btns,cls){ const r=document.createElement('div'); r.className='row '+(cls||''); r.innerHTML='<div class="rn"><b>'+name+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>'; const bb=document.createElement('div'); bb.className='rb';
     for(const [t,f,dis] of btns){ const b=document.createElement('button'); b.textContent=t; if(dis) b.disabled=true; b.onclick=()=>{ f(); UI.renderPanel(); }; bb.appendChild(b); } r.appendChild(bb); parent.appendChild(r); return r; },
@@ -337,6 +348,15 @@ const UI={
       body.innerHTML='<h3>'+m.name+'</h3>'; body.appendChild(cvm); body.innerHTML+=''; const lg=document.createElement('p'); lg.className='hint'; lg.innerHTML='<span style="color:#fff">●</span> ты · <span style="color:#fc3">●</span> цель · <span style="color:#ff8a3a">●</span> доп. задание · <span style="color:#ff8a3a">■</span> тайник · <span style="color:#e8c860">●</span> торговец · <span style="color:#6c6">●</span> сталкеры · <span style="color:#5af">□</span> укрытия'; body.appendChild(lg); }
     if(tab===2){ for(const k of [...S.notes].reverse()){ const n=NOTES[k]; const d=document.createElement('div'); d.className='note'; d.innerHTML='<b>'+n.t+'</b><p>'+n.x.replace(/\n/g,'<br>')+'</p>'; body.appendChild(d); } }
     if(tab===3){ body.innerHTML='<div class="stats big"><span>Убито врагов <b>'+S.stats.kills+'</b></span><span>Артефактов найдено <b>'+S.stats.arts+'</b></span><span>Время в Зоне <b>'+Math.round(S.stats.time/60)+' мин</b></span><span>Деньги <b>'+S.money+' ₴</b></span></div><p class="hint">Сохранение автоматическое: при переходе между локациями, у костра и каждые 20 секунд.</p>'; }
+  },
+  renderUpgrade(body,title){
+    title.textContent='Мастерская · '+S.money+' ₴'; S.upg=S.upg||{};
+    const ws=Object.keys(S.inv).filter(id=>ITEMS[id]&&ITEMS[id].t==='weapon'&&S.inv[id]>0);
+    if(!ws.length){ body.innerHTML='<p class="hint">Нет оружия для прокачки.</p>'; return; }
+    for(const id of ws){ const b=ITEMS[id], w=PW(id), u=S.upg[id]||{}; const h=document.createElement('h3'); h.textContent=b.n; body.appendChild(h);
+      const st=document.createElement('div'); st.className='stats'; st.innerHTML='<span>Урон <b>'+Math.round(w.dmg)+(w.pellets?'×'+w.pellets:'')+'</b></span><span>Разброс <b>'+(w.spread*100).toFixed(1)+'</b></span><span>Магазин <b>'+w.mag+'</b></span><span>Перезарядка <b>'+w.reload.toFixed(1)+' с</b></span>'; body.appendChild(st);
+      for(const [k,nm,ds] of UPG){ const lv=u[k]||0; const cost=upgCost(id,lv); const pips='<span class="pips">'+[0,1,2].map(i=>'<i class="'+(i<lv?'on':'')+'"></i>').join('')+'</span>';
+        UI.row(body,nm+' '+pips,ds,[[lv>=3?'Максимум':cost+' ₴',()=>{ if(S.money<cost){ msg('Не хватает денег','#d66'); return; } S.money-=cost; S.upg[id]=Object.assign({},u,{[k]:lv+1}); SND.reload(); msg(b.n+': '+nm+' → уровень '+(lv+1),'#8c8'); save(); },lv>=3||S.money<cost]]); } }
   },
   renderMenu(body,title){
     title.textContent='Пауза';

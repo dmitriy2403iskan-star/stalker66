@@ -31,6 +31,7 @@ const ITEMS = {
   salo:   {n:'Сало с чесноком', t:'med', hp:14, stam:35, price:90, d:'+14 здоровья, бодрит'},
   bread:  {n:'Буханка хлеба', t:'med', hp:6, stam:20, price:40, d:'+6 здоровья'},
   energy: {n:'Энергетик «Вспых»', t:'med', stam:100, boost:30, price:200, d:'Выносливость на 30 с'},
+  f1:     {n:'Граната Ф-1', t:'gren', price:250, d:'Радиус ~8 м. Кнопка с гранатой на экране'},
   // броня
   jacket: {n:'Кожаная куртка', t:'armor', arm:0.1, radp:0.05, psip:0, price:500},
   strider:{n:'Комбинезон «Странник»', t:'armor', arm:0.25, radp:0.35, psip:0.05, price:3500},
@@ -74,11 +75,11 @@ const ET = {
   shade: {n:'Тень', fac:'mutant', hp:150, r:13, spd:165, melee:24, atk:0.9, sight:400, col:'#a0b0b8', body:'shade', invis:1, loot:[['shadeye',0.5]]},
   shadeboss:{n:'Хозяйка подвала', fac:'mutant', hp:700, r:17, spd:175, melee:30, atk:0.8, sight:500, col:'#c0d0d8', body:'shade', invis:1, boss:1, loot:[['shadeye',1],['shadeye',1]]},
   guardian:{n:'Страж Сердца', fac:'mutant', hp:3200, r:34, spd:70, melee:40, atk:1.2, sight:700, col:'#6a2a4a', body:'guardian', boss:1, armor:0.2, loot:[['core',1]]},
-  bandit:{gear:'hood', n:'Бандит', fac:'bandit', hp:70, r:11, spd:88, wpn:['pm','pm','toz','aksu'], acc:2.4, dmgm:0.55, react:0.6, sight:420, col:'#3a3530', hood:'#1d1b19', money:[40,200], loot:[['bandage',0.25],['vodka',0.15],['bread',0.25],['salo',0.12]]},
+  bandit:{gear:'hood', n:'Бандит', fac:'bandit', hp:70, r:11, spd:88, wpn:['pm','pm','toz','aksu'], acc:2.4, dmgm:0.55, react:0.6, sight:420, col:'#3a3530', hood:'#1d1b19', money:[40,200], loot:[['bandage',0.25],['vodka',0.15],['bread',0.25],['salo',0.12],['f1',0.1]]},
   hromoy:{gear:'hood', n:'Хромой', fac:'bandit', hp:340, r:13, spd:80, wpn:['aksu'], acc:1.8, dmgm:0.6, react:0.4, sight:480, col:'#2a2622', hood:'#5a1d1d', boss:1, money:[800,800], loot:[['keycard',1],['flash',1],['aksu',1],['medkit',1]]},
-  army:  {gear:'helmet', n:'Военный', fac:'army', hp:100, r:11, spd:85, wpn:['aksu','ak'], acc:1.6, dmgm:0.55, react:0.45, sight:480, col:'#4b5232', hood:'#2f3420', armor:0.25, money:[80,250], loot:[['medkit',0.3],['bandage',0.3],['food',0.3]]},
+  army:  {gear:'helmet', n:'Военный', fac:'army', hp:100, r:11, spd:85, wpn:['aksu','ak'], acc:1.6, dmgm:0.55, react:0.45, sight:480, col:'#4b5232', hood:'#2f3420', armor:0.25, money:[80,250], loot:[['medkit',0.3],['bandage',0.3],['food',0.3],['f1',0.35]]},
   zombie:{gear:'rag', n:'Зомбированный', fac:'zombie', hp:85, r:11, spd:42, wpn:['pm','ak','toz'], acc:3.2, dmgm:0.5, react:1.0, sight:360, col:'#4a4d3c', hood:'#2a2c22', money:[0,60], loot:[['bread',0.2],['vodka',0.2]]},
-  order: {gear:'visor', n:'Боец Ордена', fac:'order', hp:115, r:11, spd:90, wpn:['ak','ak','vss','pkm'], acc:1.35, dmgm:0.5, react:0.4, sight:520, col:'#d8d4c8', hood:'#6d6450', armor:0.3, money:[100,400], loot:[['medkit',0.35],['antirad',0.25],['armymed',0.07]]},
+  order: {gear:'visor', n:'Боец Ордена', fac:'order', hp:115, r:11, spd:90, wpn:['ak','ak','vss','pkm'], acc:1.35, dmgm:0.5, react:0.4, sight:520, col:'#d8d4c8', hood:'#6d6450', armor:0.3, money:[100,400], loot:[['medkit',0.35],['antirad',0.25],['armymed',0.07],['f1',0.3]]},
   osniper:{gear:'visor', n:'Снайпер Ордена', fac:'order', hp:90, r:11, spd:70, wpn:['svd'], acc:1.0, dmgm:0.42, react:1.1, sight:800, col:'#cfcab8', hood:'#6d6450', armor:0.2, money:[150,400], loot:[['antirad',0.3]]},
   hawk:  {n:'Ястреб', fac:'order', hp:240, r:11, spd:70, wpn:['svd'], acc:0.7, dmgm:0.5, react:0.8, sight:900, col:'#e8e4d4', hood:'#8a3020', armor:0.3, gear:'visor', money:[1500,1500], loot:[['svd',1],['a762',1]]},
   // дружественные

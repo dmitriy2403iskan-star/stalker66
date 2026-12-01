@@ -71,6 +71,13 @@ const SND = (()=>{
       const lfo=ac.createOscillator(); lfo.frequency.value=0.07; const lg=ac.createGain(); lg.gain.value=kind==='lab'?40:200; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
       ambGain=ac.createGain(); ambGain.gain.value= kind==='lab'?0.25:0.16;
       s.connect(f); f.connect(ambGain); ambGain.connect(master); s.start(); amb=s; },
+    howl(){ const t=ac&&ac.currentTime; if(!t) return; const o=ac.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(380,t); o.frequency.linearRampToValueAtTime(620,t+0.8); o.frequency.linearRampToValueAtTime(300,t+2.2);
+      const g=ac.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.05,t+0.4); g.gain.exponentialRampToValueAtTime(0.001,t+2.4); const f=ac.createBiquadFilter(); f.frequency.value=900; o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t+2.5); },
+    creak(){ tone(120+Math.random()*60,1.2,0.06,'sawtooth',80); noise(0.8,300,8,0.05,'bandpass'); },
+    crow(){ for(let i=0;i<2+Math.floor(Math.random()*2);i++) setTimeout(()=>{ tone(700,0.18,0.05,'sawtooth',500); noise(0.15,1500,3,0.04,'bandpass'); },i*350); },
+    gust(){ noise(2.5,600,0.6,0.12); },
+    drip(){ tone(1800+Math.random()*600,0.08,0.05,'sine',900); },
+    hum(){ tone(55,2.5,0.06,'sine',50); },
     rain(onoff){ if(!ac) return; if(onoff&&!rainN){ const s=ac.createBufferSource(); s.buffer=noiseBuf; s.loop=true; const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=1800; const g=ac.createGain(); g.gain.value=0.07; s.connect(f); f.connect(g); g.connect(master); s.start(); rainN=s; }
       else if(!onoff&&rainN){ try{rainN.stop();}catch(e){} rainN=null; } },
     siren(onoff){ if(!ac) return; if(onoff&&!siren){ const o=ac.createOscillator(); o.type='sawtooth'; const l=ac.createOscillator(); l.frequency.value=0.25; const lg=ac.createGain(); lg.gain.value=180; l.connect(lg); lg.connect(o.frequency); o.frequency.value=520;

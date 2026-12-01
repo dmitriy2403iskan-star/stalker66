@@ -53,7 +53,7 @@ function init3D(){
     r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.05;
     r.domElement.id='gl'; document.body.insertBefore(r.domElement,document.getElementById('cv'));
   }catch(e){ console.warn('WebGL недоступен',e); return false; }
-  buildTextures(); buildSkins();
+  buildTextures(); buildSkins(); R3.sunTexPending=true;
   const sc=new THREE.Scene(); R3.scene=sc;
   R3.fog=new THREE.FogExp2(0x9aa090,0.03); sc.fog=R3.fog;
   const cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,0.05,500); cam.rotation.order='YXZ'; R3.cam=cam; sc.add(cam);
@@ -67,6 +67,11 @@ function init3D(){
     vertexShader:'varying vec3 vp; void main(){ vp=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader:'uniform vec3 top; uniform vec3 bot; varying vec3 vp; void main(){ float h=clamp(vp.y*1.6+0.1,0.0,1.0); gl_FragColor=vec4(mix(bot,top,h),1.0); }'});
   R3.sky=new THREE.Mesh(new THREE.SphereGeometry(400,16,8),skyM); R3.sky.renderOrder=-10; sc.add(R3.sky);
+  const cloudT=mkTex(1024,512,(g,w,h)=>{ g.clearRect(0,0,w,h); for(let i=0;i<260;i++){ const x=Math.random()*w, y=h*0.15+Math.random()*h*0.4, r=20+Math.random()*90; for(const ox of [-w,0,w]){ const gr=g.createRadialGradient(x+ox,y,0,x+ox,y,r); gr.addColorStop(0,'rgba(255,255,255,0.22)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(x+ox-r,y-r*0.6,r*2,r*1.2); } } });
+  cloudT.wrapS=THREE.RepeatWrapping; R3.clouds=new THREE.Mesh(new THREE.SphereGeometry(380,24,10,0,Math.PI*2,0,Math.PI*0.5),new THREE.MeshBasicMaterial({map:cloudT,transparent:true,side:THREE.BackSide,depthWrite:false,fog:false,color:0xdddddd})); R3.clouds.renderOrder=-9; sc.add(R3.clouds);
+  R3.sunS=new THREE.Sprite(new THREE.SpriteMaterial({map:null,color:0xfff2d0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); R3.sunS.scale.set(40,40,1); R3.sunS.renderOrder=-8; sc.add(R3.sunS);
+  R3.boomL=new THREE.PointLight(0xffa040,0,30,1.5); sc.add(R3.boomL);
+  R3.grM=[]; for(let i=0;i<6;i++){ const g=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,6),new THREE.MeshStandardMaterial({color:0x3a4a2a,roughness:0.6})); g.scale.set(1,1.25,1); g.visible=false; sc.add(g); R3.grM.push(g); }
   // оружие в руках
   R3.vm=new THREE.Group(); cam.add(R3.vm); R3.vmId=null;
   // частицы
@@ -260,6 +265,7 @@ function render3D(dt){
   const sh=G.shake*0.012; R3.cam.position.set(p.x*S3+(Math.random()-0.5)*sh,eye+(Math.random()-0.5)*sh,p.y*S3+(Math.random()-0.5)*sh);
   let pitch=R3.pitch+(G.state==='dead'?0.6:0), roll=0; if(G.drunk>0){ roll=Math.sin(t*1.3)*0.08; pitch+=Math.sin(t*0.9)*0.05; } if(G.psiFx>0) roll+=Math.sin(t*7)*0.04*G.psiFx;
   R3.cam.rotation.set(pitch,-R3.yaw-Math.PI/2,roll);
+  const fovT=G.ads?(isScope()?22:50):72; if(Math.abs(R3.cam.fov-fovT)>0.1){ R3.cam.fov+=(fovT-R3.cam.fov)*Math.min(1,dt*12); R3.cam.updateProjectionMatrix(); }
   // свет/небо/туман
   const night=nightK(), out=isOutdoor(); const sk=SKY[m.id]||SKY.cordon;
   const dayTop=new THREE.Color(sk[0]), dayBot=new THREE.Color(sk[1]); const nTop=new THREE.Color('#04060a'), nBot=new THREE.Color('#0b0e12');
@@ -270,16 +276,19 @@ function render3D(dt){
   R3.sky.material.uniforms.top.value.copy(top); R3.sky.material.uniforms.bot.value.copy(bot); R3.sky.position.copy(R3.cam.position); R3.sky.visible=out;
   R3.fog.color.copy(bot); R3.scene.background=bot;
   let dens={swamp:0.045,city:0.03,station:0.032,lab:0.06}[m.id]||0.022; if(S.weather==='fog') dens+=0.035; if(S.weather==='rain') dens+=0.01; if(CFG.quality!=='high') dens+=0.01; R3.fog.density=dens;
+  if(R3.sunTexPending){ R3.sunTexPending=false; R3.sunS.material.map=TEX.glow; R3.sunS.material.needsUpdate=true; }
+  R3.clouds.position.copy(R3.cam.position); R3.clouds.rotation.y+=dt*0.004; R3.clouds.visible=out; R3.clouds.material.color.copy(bot).lerp(new THREE.Color(0xffffff),0.35*(1-gloom)); R3.clouds.material.opacity=S.weather==='rain'?0.8:S.weather==='fog'?0.35:0.55;
   R3.sun.intensity=out?1.7*(1-gloom):0; R3.hemi.intensity=out?0.95*(1-gloom)+0.07:0.06; R3.hemi.color.copy(top).lerp(new THREE.Color('#ffffff'),0.4);
-  const ang=(S.tod/24)*Math.PI*2; R3.sun.position.set(p.x*S3+Math.cos(ang)*30,40,p.y*S3+Math.sin(ang)*20+10); R3.sun.target.position.set(p.x*S3,0,p.y*S3);
+  const ang=(S.tod/24)*Math.PI*2; R3.sun.position.set(p.x*S3+Math.cos(ang)*30,40,p.y*S3+Math.sin(ang)*20+10); R3.sun.target.position.set(p.x*S3,0,p.y*S3); R3.sunS.visible=out&&gloom<0.6&&S.weather!=='rain'; R3.sunS.position.set(R3.cam.position.x+Math.cos(ang)*300,200,R3.cam.position.z+Math.sin(ang)*200+60); R3.sunS.material.opacity=(1-gloom)*(S.weather==='fog'?0.3:0.9);
   const needLight=!out||gloom>0.35; R3.flash.intensity=needLight?(m.id==='lab'?28:20):0;
   R3.muzzle.intensity=G.flash>0?4:0;
   // оружие в руках
   const wid=S.slots[S.act]; if(wid!==R3.vmId) buildVM2(wid);
   if(R3.vmG){ const g=R3.vmG; const rec=Math.max(0,p.fireT)*(curW()?1/curW().rate:0); const rl=p.reloadT>0?Math.sin(Math.min(1,p.reloadT/(curW()?curW().reload:1))*Math.PI):0;
     const sw=R3.sway||(R3.sway={x:0,y:0,ly:R3.yaw,lp:R3.pitch}); sw.x+=(angDiff(R3.yaw,sw.ly)*-0.6-sw.x)*Math.min(1,dt*10); sw.y+=((R3.pitch-sw.lp)*0.6-sw.y)*Math.min(1,dt*10); sw.ly=R3.yaw; sw.lp=R3.pitch;
-    g.position.set(0.15+(moving?Math.cos(R3.bob*0.5)*0.008:0)+Math.max(-0.03,Math.min(0.03,sw.x)),-0.15+(moving?Math.abs(Math.sin(R3.bob*0.5))*0.008:0)-rl*0.12+Math.max(-0.03,Math.min(0.03,sw.y))+Math.sin(t*1.5)*0.002,-0.26+rec*0.035); g.rotation.set(rec*0.07-rl*0.55,0,rl*0.3);
-    if(R3.vmFlash){ R3.vmFlash.visible=G.flash>0; R3.vmFlash.material.rotation=Math.random()*6; } R3.vm.visible=G.state!=='dead'; }
+    const ads=G.ads?1:0; R3.adsK=(R3.adsK||0)+(ads-(R3.adsK||0))*Math.min(1,dt*12); const ak=R3.adsK;
+    g.position.set((0.15+(moving?Math.cos(R3.bob*0.5)*0.008:0)+Math.max(-0.03,Math.min(0.03,sw.x)))*(1-ak),-0.15+(moving?Math.abs(Math.sin(R3.bob*0.5))*0.008:0)-rl*0.12+Math.max(-0.03,Math.min(0.03,sw.y))+Math.sin(t*1.5)*0.002+ak*0.065,-0.26+rec*0.035+ak*0.05); g.rotation.set(rec*0.07-rl*0.55,0,rl*0.3);
+    if(R3.vmFlash){ R3.vmFlash.visible=G.flash>0; R3.vmFlash.material.rotation=Math.random()*6; } R3.vm.visible=G.state!=='dead'&&!(G.ads&&isScope()&&R3.adsK>0.8); }
   // существа
   const seen=new Set();
   for(const e of G.ents){ let h=R3.ents.get(e); if(!h){ h=mkEnt(e); h.lx=e.x; h.ly=e.y; R3.ents.set(e,h); } seen.add(e);
@@ -348,6 +357,8 @@ function render3D(dt){
   // кольца и болты
   const rg=G.rings[0]; R3.ringM.visible=!!rg; if(rg){ R3.ringM.position.set(rg.x*S3,0.3,rg.y*S3); const s=rg.r*S3; R3.ringM.scale.set(s,s,s); R3.ringM.material.opacity=1-rg.r/rg.max; }
   R3.bolts.forEach((b,i)=>{ const o=G.bolts[i]; b.visible=!!o; if(o){ b.position.set(o.x*S3,0.3+Math.sin(o.life*4)*0.6,o.y*S3); b.rotation.y+=0.3; } });
+  R3.grM.forEach((m2,i)=>{ const g=G.grens[i]; m2.visible=!!g; if(g){ m2.position.set(g.x*S3,g.h,g.y*S3); m2.rotation.x+=dt*8; } });
+  const bm=G.booms[0]; R3.boomL.intensity=bm?bm.t*40:0; if(bm) R3.boomL.position.set(bm.x*S3,1.5,bm.y*S3);
   // дождь
   R3.rain.visible=out&&S.weather==='rain'; if(R3.rain.visible){ const a=R3.rainP; for(let i=0;i<a.length;i+=6){ a[i+1]-=dt*16; a[i+4]-=dt*16; if(a[i+4]<0){ const x=(Math.random()-0.5)*40, z=(Math.random()-0.5)*40, y=12+Math.random()*3; a.set([x,y,z,x-0.05,y-0.5,z],i); } } R3.rain.position.set(R3.cam.position.x,0,R3.cam.position.z); R3.rain.geometry.attributes.position.needsUpdate=true; }
   R3.r.render(R3.scene,R3.cam);
@@ -370,10 +381,16 @@ function renderOverlay3D(){
   for(const e of G.ents){ const T=ET[e.type]; const d=dist(e,G.p); if(d>330) continue;
     if(e.name&&!hostile('player',e.fac)&&d<220){ const s=project(e.x,e.y,2.15); if(!s) continue; const tw=c.measureText(e.name).width; c.fillStyle='rgba(0,0,0,0.5)'; c.fillRect(s[0]-tw/2-4,s[1]-13*DPR,tw+8,16*DPR); c.fillStyle=e.trader?'#e8c860':'#bfe0a0'; c.fillText(e.name,s[0],s[1]); }
     else if(hostile('player',e.fac)&&e.hp<e.maxhp&&!T.boss&&(!T.invis||e.reveal>0)&&e.vis){ const s=project(e.x,e.y,T.body==='dog'?1.0:T.body==='boar'?1.6:2.1); if(!s) continue; const w=40*DPR; c.fillStyle='rgba(0,0,0,0.6)'; c.fillRect(s[0]-w/2,s[1],w,5*DPR); c.fillStyle='#c33'; c.fillRect(s[0]-w/2,s[1],w*Math.max(0,e.hp/e.maxhp),5*DPR); } }
+  if(G.ads&&isScope()&&R3.adsK>0.8){ const r=Math.min(cv.width,cv.height)*0.46; c.save(); c.fillStyle='#000'; c.beginPath(); c.rect(0,0,cv.width,cv.height); c.moveTo(cv.width/2+r,cv.height/2); c.arc(cv.width/2,cv.height/2,r,0,Math.PI*2,true); c.closePath(); c.fill('evenodd');
+    c.strokeStyle='rgba(0,0,0,0.9)'; c.lineWidth=2*DPR; c.beginPath(); c.moveTo(cv.width/2-r,cv.height/2); c.lineTo(cv.width/2+r,cv.height/2); c.moveTo(cv.width/2,cv.height/2-r*0.2); c.lineTo(cv.width/2,cv.height/2+r); c.stroke();
+    c.strokeStyle='rgba(200,40,30,0.9)'; c.beginPath(); c.moveTo(cv.width/2,cv.height/2); c.lineTo(cv.width/2-6*DPR,cv.height/2+12*DPR); c.moveTo(cv.width/2,cv.height/2); c.lineTo(cv.width/2+6*DPR,cv.height/2+12*DPR); c.stroke();
+    for(let i=1;i<5;i++){ c.fillStyle='#000'; c.fillRect(cv.width/2-(8-i)*DPR,cv.height/2+i*r*0.12,(16-2*i)*DPR,1.5*DPR); } c.restore(); }
+  if(G.headshot>0){ c.fillStyle='rgba(255,90,60,'+Math.min(1,G.headshot*2)+')'; c.font='bold '+(13*DPR)+'px sans-serif'; c.textAlign='center'; c.fillText('В ГОЛОВУ',cv.width/2,cv.height/2-26*DPR); }
+  if(S.bleed){ c.fillStyle='rgba(140,0,0,'+(0.12+Math.sin(G.time*4)*0.06)*S.bleed+')'; c.fillRect(0,cv.height-20*DPR,cv.width,20*DPR); }
   // прицел
-  const w=curW(); const cx=cv.width/2, cy=cv.height/2; const spr=(w?w.spread:0.05)*(G.p.moving?1.35:1)*420*DPR+6*DPR;
+  const w=curW(); const cx=cv.width/2, cy=cv.height/2; const spr=(w?w.spread:0.05)*(G.p.moving?1.35:1)*(G.ads?0.4:1)*(72/R3.cam.fov)*420*DPR+4*DPR; if(G.ads&&isScope()) {} else {
   c.strokeStyle='rgba(230,230,210,0.85)'; c.lineWidth=1.5*DPR; c.beginPath(); c.moveTo(cx-spr-8*DPR,cy); c.lineTo(cx-spr,cy); c.moveTo(cx+spr,cy); c.lineTo(cx+spr+8*DPR,cy); c.moveTo(cx,cy+spr); c.lineTo(cx,cy+spr+8*DPR); c.stroke();
-  c.fillStyle='rgba(230,230,210,0.9)'; c.fillRect(cx-1*DPR,cy-1*DPR,2*DPR,2*DPR);
+  c.fillStyle='rgba(230,230,210,0.9)'; c.fillRect(cx-1*DPR,cy-1*DPR,2*DPR,2*DPR); }
   if(G.hitMark>0){ const k=8*DPR; c.strokeStyle='rgba(255,255,255,'+Math.min(1,G.hitMark*7)+')'; c.lineWidth=2*DPR; c.beginPath(); c.moveTo(cx-k,cy-k); c.lineTo(cx-k/2.5,cy-k/2.5); c.moveTo(cx+k,cy-k); c.lineTo(cx+k/2.5,cy-k/2.5); c.moveTo(cx-k,cy+k); c.lineTo(cx-k/2.5,cy+k/2.5); c.moveTo(cx+k,cy+k); c.lineTo(cx+k/2.5,cy+k/2.5); c.stroke(); }
   // компас-лента
   { const W2=Math.min(cv.width*0.42,380*DPR), x0=cx-W2/2, y0=8*DPR, H2=24*DPR, half=Math.PI*0.55;

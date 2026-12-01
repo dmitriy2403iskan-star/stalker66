@@ -129,7 +129,7 @@ LOCS.junk = { name:'Ржавое поле', w:70, h:70, amb:'wind', tint:'rgba(1
   m.fill(7,51,18,14,T.DIRT); m.fenceRect(7,51,18,14,[[24,57,1,3]]);
   m.house(9,53,9,7,[['e',3]]); m.obj('campfire',20,59);
   m.ent('free',13,56.5,{name:'Борода',dlg:'boroda',stat:1,trader:'boroda',nofight:1});
-  m.ent('free',20,56,{name:'Вольный',dlg:'freeg',stat:1}); m.ent('free',21,61,{name:'Вольный',dlg:'freeg',stat:1}); m.ent('free',23,53,{name:'Часовой',dlg:'freeg',stat:1}); m.ent('free',10.6,58.4,{name:'Ива',dlg:'iva',stat:1,nofight:1});
+  m.ent('free',20,56,{name:'Вольный',dlg:'freeg',stat:1}); m.ent('free',21,61,{name:'Вольный',dlg:'freeg',stat:1}); m.ent('free',23,53,{name:'Часовой',dlg:'freeg',stat:1}); m.ent('free',10.6,58.4,{name:'Ива',dlg:'iva',stat:1,nofight:1}); m.ent('free',16,62,{name:'Сверчок',dlg:'tech',stat:1,nofight:1,tech:1});
   m.shelter(9,53,9,7);
   // ангар Хромого
   m.fill(44,8,20,20,T.ASPH);
@@ -216,7 +216,7 @@ LOCS.swamp = { name:'Гнилые топи', w:80, h:80, amb:'swamp', tint:'rgba
   m.obj('campfire',18,69);
   m.ent('free',16.5,61,{name:'Мара',dlg:'mara',stat:1,nofight:1});
   m.ent('free',25.5,69,{name:'Кузя',dlg:'kuzya',stat:1,trader:'kuzya',nofight:1});
-  m.ent('free',15,70,{name:'Ёрш',dlg:'yorsh',stat:1});
+  m.ent('free',15,70,{name:'Ёрш',dlg:'yorsh',stat:1}); m.ent('free',26,60,{name:'Гайка',dlg:'tech',stat:1,nofight:1,tech:1});
   m.ent('free',20,67,{name:'Вольный',dlg:'freeg',stat:1,guitar:1}); m.ent('free',29,60,{name:'Часовой',dlg:'freeg',stat:1}); m.ent('free',29,67,{name:'Часовой',dlg:'freeg',stat:1});
   // насосная
   m.fill(55,11,17,15,T.ASPH);

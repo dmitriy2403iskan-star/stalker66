@@ -63,7 +63,7 @@ function spawn(sp){
 }
 function enterLoc(id,tx,ty,fromSave){
   S.loc=id; const m=buildMap(id); G.map=m; G.img=R3.on?null:bakeMap(m); G.mini=bakeMini(m);
-  G.ents=[]; G.bodies=[]; G.parts=[]; G.tracers=[]; G.bolts=[]; G.rings=[]; G.boss=null;
+  G.ents=[]; G.bodies=[]; G.parts=[]; G.tracers=[]; G.bolts=[]; G.rings=[]; G.grens=[]; G.booms=[]; G.boss=null; G.ads=false;
   if(fromSave&&S.px!=null){ G.p.x=S.px; G.p.y=S.py; }
   else { const st=tx!=null?[tx,ty]:m.start; G.p.x=st[0]*TS+16; G.p.y=st[1]*TS+16; }
   G.lastSafe={x:G.p.x,y:G.p.y};
@@ -78,7 +78,7 @@ function enterLoc(id,tx,ty,fromSave){
   SND.ambient(m.amb); SND.rain(isOutdoor()&&S.weather==='rain'); UI.locName(m.name);
   computeFlow();
   if(id==='lab'&&S.stage===5) advance(6);
-  if(id==='station'&&S.stage===12) advance(13);
+  if(id==='station'&&S.stage===12){ advance(13); setTimeout(()=>UI.cine([{t:'Северная станция. Над ней не летают даже вороны.'},{who:'Голос в голове',t:'Ты пришёл за ним. Все приходят за кем-то.'},{t:'Сердце защищено пси-контурами. Три рубильника во дворе. Сначала они.'}]),300); }
   save();
 }
 
@@ -115,18 +115,18 @@ function flowDir(e){
 // ===================== БОЙ =====================
 function shoot(sh,ang,w,dmgm){
   const m=G.map, isP=sh===G.p; const T=isP?null:ET[sh.type];
-  let sp=w.spread*(isP?(G.p.moving?1.35:1)*(G.drunk>0?1.6:1):T.acc);
+  let sp=w.spread*(isP?(G.p.moving?1.35:1)*(G.drunk>0?1.6:1)*(G.ads?0.4:1):T.acc*(G.p.moving?1.3:0.9));
   const pel=w.pellets||1;
   for(let k=0;k<pel;k++){
     const a=ang+(Math.random()-0.5)*2*sp; const c=Math.cos(a), s=Math.sin(a);
     const sx=sh.x+c*(sh.r+6), sy=sh.y+s*(sh.r+6);
     let L=w.range; for(let t=0;t<w.range;t+=6){ if(m.shotAt(sx+c*t,sy+s*t)){ L=t; break; } }
-    let hit=null, ht=L; const list=isP?G.ents:[G.p,...G.ents];
+    let hit=null, ht=L, hpp=99; const list=isP?G.ents:[G.p,...G.ents];
     for(const e of list){ if(e===sh||e.dead) continue;
       if(isP){ if(!hostile('player',e.fac)||e.nofight) continue; } else if(!hostile(sh.fac,e.fac)) continue;
-      const fx=e.x-sx, fy=e.y-sy, pr=fx*c+fy*s; if(pr<0||pr>ht) continue; const pp=Math.abs(fx*s-fy*c); if(pp<e.r){ ht=pr-Math.sqrt(e.r*e.r-pp*pp); hit=e; } }
+      const fx=e.x-sx, fy=e.y-sy, pr=fx*c+fy*s; if(pr<0||pr>ht) continue; const pp=Math.abs(fx*s-fy*c); if(pp<e.r){ ht=pr-Math.sqrt(e.r*e.r-pp*pp); hit=e; hpp=pp; } }
     G.tracers.push({x1:sx,y1:sy,x2:sx+c*ht,y2:sy+s*ht,life:0.07,p:isP});
-    if(hit){ if(isP) G.hitMark=0.15; hurt(hit,w.dmg*(dmgm||1),sh); blood(sx+c*ht,sy+s*ht,a,hit); }
+    if(hit){ let mul=1; if(isP){ G.hitMark=0.15; const bd=ET[hit.type]&&ET[hit.type].body; if(hpp<hit.r*0.33&&bd!=='guardian'&&bd!=='boar'){ mul=2; G.headshot=0.7; } } hurt(hit,w.dmg*(dmgm||1)*mul,sh); blood(sx+c*ht,sy+s*ht,a,hit); }
     else if(ht<w.range){ if(Math.random()<0.3) decal({k:'hole',x:sx+c*ht,y:sy+s*ht}); for(let i=0;i<3;i++) G.parts.push({x:sx+c*ht,y:sy+s*ht,vx:rnd(-80,80)-c*60,vy:rnd(-80,80)-s*60,life:0.25,max:0.25,col:'#ffd27a',sz:1.5}); }
   }
   G.flash=isP?0.06:G.flash;
@@ -138,7 +138,7 @@ function blood(x,y,a,e){ const mut=e!==G.p&&ET[e.type].fac==='mutant'; const col
   if(Math.random()<0.5) decal({k:'blood',x:x+Math.cos(a)*rnd(6,20),y:y+Math.sin(a)*rnd(6,20),r:rnd(2,5),col,a:Math.random()*3}); }
 function hurt(t,dmg,src){
   if(!t||t.dead) return;
-  if(t===G.p){ if(G.state!=='play') return; const st=stats(); S.hp-=dmg*(1-st.arm); G.hurtFlash=Math.min(0.6,G.hurtFlash+0.25+dmg/100);
+  if(t===G.p){ if(G.state!=='play') return; const st=stats(); S.hp-=dmg*(1-st.arm); bleedOnHit(dmg*(1-st.arm),src); G.hurtFlash=Math.min(0.6,G.hurtFlash+0.25+dmg/100);
     if(src&&src.x!=null) G.hurtDir=Math.atan2(src.y-G.p.y,src.x-G.p.x); if(Math.random()<0.5) SND.hurt(); G.shake=Math.max(G.shake,3);
     if(S.hp<=0) playerDie(src&&src.type?('Убит: '+ET[src.type].n):'Вы погибли'); return; }
   if(t.nofight||t.type==='lis') return;
@@ -181,15 +181,15 @@ function alertNoise(x,y,r){ for(const e of G.ents){ if(e.stat||e.nofight) contin
 function playerDie(reason){ if(G.state==='dead') return; G.state='dead'; S.hp=0; SND.siren(false); UI.death(reason); }
 
 // ===================== ИГРОК =====================
-function curW(){ const id=S.slots[S.act]; return id?ITEMS[id]:null; }
+function curW(){ const id=S.slots[S.act]; return id?PW(id):null; }
 function startReload(){
-  const id=S.slots[S.act]; if(!id||G.p.reloadT>0) return; const w=ITEMS[id];
+  const id=S.slots[S.act]; if(!id||G.p.reloadT>0) return; const w=PW(id);
   if((S.mag[id]||0)>=w.mag) return; if(!has(w.ammo)){ msg('Нет патронов: '+ITEMS[w.ammo].n,'#d66'); SND.empty(); return; }
   G.p.reloadT=w.reload; G.p.reloadId=id; SND.reload();
 }
-function finishReload(){ const id=G.p.reloadId; if(!id||S.slots[S.act]!==id) return; const w=ITEMS[id]; const need=w.mag-(S.mag[id]||0); const n=Math.min(need,S.inv[w.ammo]||0); S.mag[id]=(S.mag[id]||0)+n; take(w.ammo,n); }
+function finishReload(){ const id=G.p.reloadId; if(!id||S.slots[S.act]!==id) return; const w=PW(id); const need=w.mag-(S.mag[id]||0); const n=Math.min(need,S.inv[w.ammo]||0); S.mag[id]=(S.mag[id]||0)+n; take(w.ammo,n); }
 function playerFire(){
-  const id=S.slots[S.act]; if(!id) return; const w=ITEMS[id]; const p=G.p;
+  const id=S.slots[S.act]; if(!id) return; const w=PW(id); const p=G.p;
   if(p.reloadT>0||p.fireT>0) return;
   if((S.mag[id]||0)<=0){ p.fireT=0.35; if(has(w.ammo)) startReload(); else { SND.empty(); msg('Нет патронов','#d66'); } return; }
   S.mag[id]--; p.fireT=w.rate; shoot(p,p.ang,w,1); { const ca=p.ang+Math.PI/2+rnd(-0.4,0.4); decal({k:'shell',x:p.x+Math.cos(ca)*rnd(14,26),y:p.y+Math.sin(ca)*rnd(14,26),a:Math.random()*3,big:!!w.pellets}); } SND.shot(w.snd); G.shake=Math.max(G.shake,w.dmg>60?7:w.pellets?5:2);
@@ -197,10 +197,10 @@ function playerFire(){
   if(S.mag[id]===0&&has(w.ammo)) setTimeout(()=>{ if(G.state==='play') startReload(); },150);
 }
 function swapWeapon(){ if(G.p.reloadT>0) return; const o=1-S.act; if(S.slots[o]){ S.act=o; SND.click(); msg(ITEMS[S.slots[o]].n); } }
-function quickHeal(){ for(const id of ['medkit','armymed','bandage','food','salo','bread']){ if(has(id)){ useItem(id); return; } } msg('Нечем лечиться','#d66'); }
+function quickHeal(){ if(S.bleed&&has('bandage')){ useItem('bandage'); return; } for(const id of ['medkit','armymed','bandage','food','salo','bread']){ if(has(id)){ useItem(id); return; } } msg('Нечем лечиться','#d66'); }
 function useItem(id){
   const it=ITEMS[id]; if(!it||!has(id)) return;
-  if(it.t==='med'){ take(id); if(it.hp) S.hp=Math.min(100,S.hp+it.hp); if(it.rad) S.rad=Math.max(0,S.rad+it.rad); if(it.stam) S.stam=Math.min(100,S.stam+it.stam); if(it.drunk) G.drunk=12; if(it.boost) G.boost=it.boost; SND.pickup(); msg('Использовано: '+it.n,'#8c8'); }
+  if(it.t==='med'){ take(id); if(id==='bandage') S.bleed=Math.max(0,(S.bleed||0)-2); if(id==='medkit'||id==='armymed') S.bleed=0; if(it.hp) S.hp=Math.min(100,S.hp+it.hp); if(it.rad) S.rad=Math.max(0,S.rad+it.rad); if(it.stam) S.stam=Math.min(100,S.stam+it.stam); if(it.drunk) G.drunk=12; if(it.boost) G.boost=it.boost; SND.pickup(); msg('Использовано: '+it.n,'#8c8'); }
   else if(it.t==='weapon'){ if(S.slots.includes(id)){ S.act=S.slots.indexOf(id); return; } const slot=S.slots[0]===null?0:S.slots[1]===null?1:S.act; S.slots[slot]=id; S.act=slot; if(S.mag[id]==null) S.mag[id]=0; SND.click(); }
   else if(it.t==='armor'){ S.armor=id; SND.click(); msg('Надето: '+it.n); }
   else if(it.t==='art'){ const cnt=S.belt.filter(b=>b===id).length; if(cnt<S.inv[id]&&S.belt.length<3){ S.belt.push(id); SND.pickup(); msg('На пояс: '+it.n,'#c9a227'); } else if(S.belt.length>=3) msg('Пояс полон (3 слота)','#d66'); }
@@ -295,6 +295,7 @@ function meleeAI(e,T,dt){
   goTo(e,T,dt, T.invis&&d<160?1.2:1);
 }
 function shooterAI(e,T,dt){
+  enemyGrenade(e,T,dt);
   const tg=e.target, w=ITEMS[e.wpn];
   if(e.reloadT>0){ e.reloadT-=dt; if(e.reloadT<=0) e.mag=w.mag; }
   if(!tg){ e.seenT=0; wander(e,T,dt); return; }
@@ -330,7 +331,7 @@ function update(dt){
   const st=stats();
   // движение
   let mx=IN.mx, my=IN.my; const mg=Math.min(1,Math.hypot(mx,my)); if(mg>1){ mx/=mg; my/=mg; }
-  let spd=(R3.on?105:125)*((ITEMS[S.armor]||{}).slow||1);
+  let spd=(R3.on?105:125)*((ITEMS[S.armor]||{}).slow||1)*(G.ads?0.55:1);
   const sprint=mg>0.9&&S.stam>3&&!IN.firing;
   if(sprint){ spd*=1.6; S.stam-=20*dt; } else S.stam=Math.min(100,S.stam+(13*st.stam+(G.boost>0?35:0))*dt);
   const tile=m.get(Math.floor(p.x/TS),Math.floor(p.y/TS)); if(tile===T.SWAMP) spd*=0.65;
@@ -359,7 +360,7 @@ function update(dt){
   G.psiRate=0; for(const z of m.psis){ const d=Math.hypot(p.x-z.x,p.y-z.y); if(d<z.r) G.psiRate+=z.pow*(1-d/z.r); }
   if(G.psiRate>0){ S.hp-=G.psiRate*(1-st.psip)*0.55*dt; if(Math.random()<dt*0.15*G.psiRate*(1-st.psip)) { G.psiFx=0.8; SND.psi(); } }
   S.hp=Math.min(100,S.hp+st.regen*dt);
-  G.hitMark-=dt; G.drunk-=dt; G.boost-=dt; G.hurtFlash=Math.max(0,G.hurtFlash-dt); G.shake=Math.max(0,G.shake-dt*20); G.psiFx=Math.max(0,G.psiFx-dt*0.6); G.flash-=dt;
+  G.hitMark-=dt; G.headshot=(G.headshot||0)-dt; G.drunk-=dt; G.boost-=dt; G.hurtFlash=Math.max(0,G.hurtFlash-dt); G.shake=Math.max(0,G.shake-dt*20); G.psiFx=Math.max(0,G.psiFx-dt*0.6); G.flash-=dt;
   if(S.hp<=0){ playerDie(S.rad>50?'Лучевая болезнь':G.psiRate>0?'Пси-излучение выжгло разум':'Вы погибли'); return; }
   // аномалии
   const actors=[p,...G.ents];
@@ -407,6 +408,7 @@ function update(dt){
   if(!collide(p.x,p.y,p.r)) { let inEx=false; for(const ex of m.exits) if(p.x>ex.x-20&&p.x<ex.x+ex.w+20&&p.y>ex.y-20&&p.y<ex.y+ex.h+20) inEx=true; if(!inEx){ G.lastSafe.x=p.x; G.lastSafe.y=p.y; } }
   updateEmission(dt);
   updateWorldTime(dt);
+  updateGrens(dt); updateBleed(dt); updateAmbience(dt);
   lifeUpdate(dt);
   G.saveT-=dt; if(G.saveT<=0){ G.saveT=20; save(); }
   // камера
@@ -438,7 +440,7 @@ function doInteract(){ if(G.interact) G.interact.act(); }
 function flipSwitch(o){ S.flags['sw_'+o.key]=1; SND.zap(); burst(o,'#9ad8ff',12); const all=G.map.objs.filter(x=>x.kind==='switch'&&x.group===o.group); const n=all.filter(x=>S.flags['sw_'+x.key]).length;
   if(n>=all.length){ S.flags[o.group]=1;
     if(o.group==='power'){ UI.toast('Генератор запущен','Замок подвала получил питание'); SND.quest(); }
-    if(o.group==='contours'){ UI.toast('Пси-контуры отключены','Путь к Сердцу открыт'); SND.boom(); G.shake=10; G.map.fill(28,21,4,1,T.FLOOR); G.map.objs=G.map.objs.filter(x=>x.kind!=='barrier'); if(R3.on) buildLevel(G.map); else G.img=bakeMap(G.map); G.mini=bakeMini(G.map); computeFlow(); }
+    if(o.group==='contours'){ setTimeout(()=>UI.cine([{t:'Гул стихает. Тишина звенит в ушах.'},{who:'Голос в голове',t:'Иди. Он ждёт тебя. И я жду.'},{t:'Что-то огромное шевелится за дверью.'}]),600); UI.toast('Пси-контуры отключены','Путь к Сердцу открыт'); SND.boom(); G.shake=10; G.map.fill(28,21,4,1,T.FLOOR); G.map.objs=G.map.objs.filter(x=>x.kind!=='barrier'); if(R3.on) buildLevel(G.map); else G.img=bakeMap(G.map); G.mini=bakeMini(G.map); computeFlow(); }
     save(); } else msg(o.text+': готово ('+n+'/'+all.length+')','#8cf'); }
 function pickObj(o){ S.taken['o:'+o.key]=1; give(o.item); SND.pickup(); msg('Взято: '+ITEMS[o.item].n,'#8c8');
   if(o.job){ const j=o.job; S.flags['c_'+j]=(S.flags['c_'+j]||0)+1; const n=S.flags['c_'+j], need=JOBNEED[j]; if(n>=need&&S.side[j]===0){ S.side[j]=1; SND.quest(); UI.toast(SIDE[j].t,SIDE[j].stages[1]); } else if(need>1) msg((JOBTEXT[j]||ITEMS[o.item].n)+': '+n+'/'+need); }
@@ -459,7 +461,8 @@ function takePda(){
   UI.showNote('lispda',()=>UI.chapter(2));
 }
 function startChapter2(){
-  S.chapter=2; S.stage=7; enterLoc('swamp',40,76); UI.toast('Часть 2. Сердце Зоны',MAIN[7].d); SND.quest();
+  S.chapter=2; S.stage=7; enterLoc('swamp',40,76); SND.quest();
+  UI.cine([{t:'Гнилые топи. Туман такой, что не видно собственных рук.'},{who:'ПДА, неизвестный',t:'...кто слышит, лагерь Вольных на западе, за старой оградой. Орден в городе. Не ходите туда без защиты...'},{t:'Лис прошёл здесь. Значит, пройду и я.'}],()=>UI.toast('Часть 2. Сердце Зоны',MAIN[7].d));
 }
 function takePart(){ give('part'); advance(9); startEmission(true); }
 function destroyTower(){ setTimeout(()=>pdaMsg('Гриня',CHAT_EVENTS.emitter),3000); S.flags.emitter=1; G.map.psis=[]; addNote('emit'); SND.boom(); G.shake=15; const o=G.map.objs.find(o=>o.kind==='tower'); if(o) o.broken=1; burst(o,'#ffb050',50); advance(12); }
@@ -501,6 +504,7 @@ function render(){
   for(const a of m.arts){ const VR=has('det2')?150:95; const d=Math.hypot(a.x-G.p.x,a.y-G.p.y); if(d<VR){ const al=1-d/VR; c.globalAlpha=al; drawArt(c,a.x,a.y,a.id); c.globalAlpha=1; } }
   // болты
   c.fillStyle='#bbb'; for(const b of G.bolts){ c.fillRect(b.x-2,b.y-2,4,4); }
+  c.fillStyle='#3a4a2a'; for(const g of G.grens){ c.beginPath(); c.arc(g.x,g.y-g.h*6,3.5,0,7); c.fill(); }
   // существа
   for(const e of G.ents) if(inView(e,60)) drawEnt(c,e);
   if(G.state!=='dead') drawHuman(c,G.p.x,G.p.y,G.p.ang,({strider:'#4f5a3a',volny:'#3f5a3a',orderarm:'#bdb8a8',heavy:'#3a3e40'})[S.armor]||'#5c553a','#2f3b24',S.slots[S.act],G.p.walk||0,G.p.muzzle||(G.flash>0?1:0),true);
