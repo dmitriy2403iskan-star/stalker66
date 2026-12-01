@@ -106,7 +106,7 @@ LOCS.cordon = { name:'Окраина. Деревня Ветрянка', w:70, h:
   m.rad(47,51,140,7); m.art('fang',47.6,49.8,'c_fang');
   // мутанты и бандиты
   m.group('dog',3,52,45,3); m.group('boar',1,14,14,2); m.group('dog',3,18,22,3);
-  m.group('bandit',2,37,9,2);
+  m.group('bandit',2,37,9,2,{cond:()=>S.stage>=3});
   // старый гараж (пленник)
   m.fill(4,9,12,12,T.DIRT); m.noiseIn(4,9,12,12,T.GRASS2,0.25,[T.DIRT]);
   m.road([[33,26],[22,22],[12,19]],2,T.DIRT);

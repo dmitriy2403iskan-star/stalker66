@@ -5,6 +5,9 @@ const S3=1/20, EYE=1.65, WALLH=3.0;
 const R3={on:false};
 const CFG={quality:'high',sens:1,mode:'3d'};
 try{ Object.assign(CFG,JSON.parse(localStorage.getItem('zona_cfg')||'{}')); }catch(e){}
+if(!CFG.diff) CFG.diff='easy';
+const DIFF={easy:{dmg:0.3,acc:1.8,react:0.7,pdmg:1.4,regen:100,mel:2,n:'Лёгкая'},normal:{dmg:0.55,acc:1.35,react:0.3,pdmg:1.15,regen:60,mel:3,n:'Нормальная'},hard:{dmg:1,acc:1,react:0,pdmg:1,regen:0,mel:99,n:'Сложная'}};
+function DF(){ return DIFF[CFG.diff]||DIFF.easy; }
 if(!CFG.v2){ CFG.v2=1; CFG.quality='medium'; try{ localStorage.setItem('zona_cfg',JSON.stringify(CFG)); }catch(e){} }
 const QBASE={high:1.25,medium:1.0,low:0.75};
 function saveCfg(){ try{ localStorage.setItem('zona_cfg',JSON.stringify(CFG)); }catch(e){} }

@@ -56,7 +56,7 @@ function spawnLife(id){
   const free=()=>{ for(let k=0;k<200;k++){ const x=3+Math.floor(r()*(m.w-6)), y=3+Math.floor(r()*(m.h-6)); if(SOLID.has(m.get(x,y))||m.get(x,y)===T.SWAMP) continue; const dd=Math.hypot(x*TS-G.p.x,y*TS-G.p.y); if(dd<950) continue; if(R3.on&&Math.abs(angDiff(Math.atan2(y*TS-G.p.y,x*TS-G.p.x),R3.yaw))<1.2&&dd<1600) continue; return [x,y]; } return null; };
   if(r()<0.55){ const pt=free(); if(pt){ const n=2+Math.floor(r()*2); const type=S.chapter===2?'free':'loner'; for(let i=0;i<n;i++){ const nm=NAMES[Math.floor(r()*NAMES.length)];
         const e=spawn({type,x:(pt[0]+r()*2)*TS,y:(pt[1]+r()*2)*TS}); e.name=nm; e.dlg='roamer'; e.roam=1; e.tipGiven=false; } } }
-  if(r()<0.4){ const pt=free(); if(pt){ const pool=id==='cordon'||id==='junk'?['bandit','bandit','dog']:id==='nii'?['zombie','jumper']:id==='swamp'?['dog','boar','zombie']:['order','zombie'];
+  if(r()<0.4&&!(id==='cordon'&&S.stage<3)){ const pt=free(); if(pt){ const pool=id==='cordon'||id==='junk'?['bandit','bandit','dog']:id==='nii'?['zombie','jumper']:id==='swamp'?['dog','boar','zombie']:['order','zombie'];
       const t=pool[Math.floor(r()*pool.length)]; const n=t==='dog'?3:t==='boar'?1:2+Math.floor(r()*2); for(let i=0;i<n;i++){ const e=spawn({type:t,x:(pt[0]+r()*3)*TS,y:(pt[1]+r()*3)*TS}); e.roam=1; } } }
 }
 function roamTick(e,dt){ if(!e.roam) return; e.roamT=(e.roamT||0)-dt; if(e.roamT<=0){ e.roamT=rnd(15,30); const m=G.map; for(let k=0;k<30;k++){ const x=3+Math.floor(Math.random()*(m.w-6)), y=3+Math.floor(Math.random()*(m.h-6)); if(!SOLID.has(m.get(x,y))){ e.home={x:x*TS+16,y:y*TS+16}; break; } } } }

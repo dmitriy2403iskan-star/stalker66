@@ -68,7 +68,7 @@ const ITEMS = {
 // ===================== СУЩЕСТВА =====================
 // fac: player, loner, free, bandit, army, zombie, order, mutant
 const ET = {
-  dog:   {n:'Слепой пёс', fac:'mutant', hp:32, r:10, spd:150, melee:9, atk:0.7, sight:360, col:'#6b5845', body:'dog', loot:[['dogtail',0.6]]},
+  dog:   {n:'Слепой пёс', fac:'mutant', hp:26, r:10, spd:140, melee:7, atk:0.9, sight:360, col:'#6b5845', body:'dog', loot:[['dogtail',0.6]]},
   boar:  {n:'Кабан', fac:'mutant', hp:120, r:15, spd:90, melee:22, atk:1.2, sight:320, col:'#4f3d2f', body:'boar', charge:1, loot:[['hoof',0.7]]},
   secach:{n:'Старый секач', fac:'mutant', hp:520, r:20, spd:95, melee:32, atk:1.1, sight:380, col:'#3b2a20', body:'boar', charge:1, boss:1, loot:[['secach',1],['hoof',1]]},
   jumper:{n:'Прыгун', fac:'mutant', hp:70, r:11, spd:110, melee:14, atk:0.8, sight:340, col:'#7a7462', body:'jumper', leap:1, loot:[['claw',0.6]]},

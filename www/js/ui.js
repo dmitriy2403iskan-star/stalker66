@@ -247,6 +247,7 @@ const UI={
     UI.screen('<div class="eyebrow">Настройки</div><h1>Настройки</h1><p class="hint">Графика и режим применяются после перезапуска. Прогресс сохранится.</p>',
       [['Графика: '+q,()=>{ CFG.quality={high:'low',medium:'high',low:'medium'}[CFG.quality]||'medium'; saveCfg(); save(); location.reload(); }],
        ['Режим: '+md,()=>{ CFG.mode=CFG.mode==='3d'?'2d':'3d'; saveCfg(); save(); location.reload(); }],
+       ['Сложность: '+DF().n,()=>{ CFG.diff={easy:'normal',normal:'hard',hard:'easy'}[CFG.diff]||'easy'; saveCfg(); UI.settings(fromMenu); }],
        ['Озвучка: '+(CFG.voice===false?'выкл':'вкл'),()=>{ CFG.voice=CFG.voice===false; saveCfg(); if(CFG.voice!==false) VOICE.say('Озвучка включена.','narr'); UI.settings(fromMenu); }],
        ['Чувствительность обзора: '+CFG.sens.toFixed(1),()=>{ CFG.sens=CFG.sens>=2?0.5:Math.round((CFG.sens+0.25)*100)/100; saveCfg(); UI.settings(fromMenu); }],
        ['Об игре',()=>UI.about(fromMenu)],

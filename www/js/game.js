@@ -16,7 +16,7 @@ window.addEventListener('resize',resize);
 // ===================== СОСТОЯНИЕ =====================
 let S=null;
 function newState(){ return {loc:'cordon',px:null,py:null,hp:100,rad:0,stam:100,money:400,
-  inv:{pm:1,a9:40,bandage:3,bread:2,jacket:1}, mag:{pm:8}, slots:['pm',null], act:0, armor:'jacket', belt:[],
+  inv:{pm:1,a9:64,bandage:4,medkit:2,bread:2,jacket:1}, mag:{pm:8}, slots:['pm',null], act:0, armor:'jacket', belt:[],
   flags:{farmdogs:0}, tod:8.5, weather:'clear', wT:0, stage:0, side:{}, notes:['intro'], killed:{}, taken:{}, stats:{kills:0,arts:0,time:0}, chapter:1, emiT:0}; }
 const G={state:'menu',map:null,img:null,mini:null,ents:[],bodies:[],parts:[],tracers:[],bolts:[],rings:[],p:null,cam:{x:0,y:0},
   flow:null,flowT:0,time:0,shake:0,hurtFlash:0,hurtDir:null,interact:null,emission:null,guitarT:0,guitarBar:0,detT:0,radRate:0,psiRate:0,
@@ -116,7 +116,7 @@ function flowDir(e){
 // ===================== БОЙ =====================
 function shoot(sh,ang,w,dmgm){
   const m=G.map, isP=sh===G.p; const T=isP?null:ET[sh.type];
-  let sp=w.spread*(isP?(G.p.moving?1.35:1)*(G.drunk>0?1.6:1)*(G.ads?0.4:1):T.acc*(G.p.moving?1.3:0.9));
+  let sp=w.spread*(isP?(G.p.moving?1.35:1)*(G.drunk>0?1.6:1)*(G.ads?0.4:1):T.acc*(G.p.moving?1.3:0.9)*DF().acc);
   const pel=w.pellets||1;
   for(let k=0;k<pel;k++){
     const a=ang+(Math.random()-0.5)*2*sp; const c=Math.cos(a), s=Math.sin(a);
@@ -127,7 +127,7 @@ function shoot(sh,ang,w,dmgm){
       if(isP){ if(!hostile('player',e.fac)||e.nofight) continue; } else if(!hostile(sh.fac,e.fac)) continue;
       const fx=e.x-sx, fy=e.y-sy, pr=fx*c+fy*s; if(pr<0||pr>ht) continue; const pp=Math.abs(fx*s-fy*c); if(pp<e.r){ ht=pr-Math.sqrt(e.r*e.r-pp*pp); hit=e; hpp=pp; } }
     G.tracers.push({x1:sx,y1:sy,x2:sx+c*ht,y2:sy+s*ht,life:0.07,p:isP});
-    if(hit){ let mul=1; if(isP){ G.hitMark=0.15; const bd=ET[hit.type]&&ET[hit.type].body; if(hpp<hit.r*0.33&&bd!=='guardian'&&bd!=='boar'){ mul=2; G.headshot=0.7; } } hurt(hit,w.dmg*(dmgm||1)*mul,sh); blood(sx+c*ht,sy+s*ht,a,hit); }
+    if(hit){ let mul=1; if(isP){ G.hitMark=0.15; const bd=ET[hit.type]&&ET[hit.type].body; if(hpp<hit.r*0.33&&bd!=='guardian'&&bd!=='boar'){ mul=2; G.headshot=0.7; } } hurt(hit,w.dmg*(dmgm||1)*mul*(isP?DF().pdmg:1),sh); blood(sx+c*ht,sy+s*ht,a,hit); }
     else if(ht<w.range){ if(Math.random()<0.3) decal({k:'hole',x:sx+c*ht,y:sy+s*ht}); for(let i=0;i<3;i++) G.parts.push({x:sx+c*ht,y:sy+s*ht,vx:rnd(-80,80)-c*60,vy:rnd(-80,80)-s*60,life:0.25,max:0.25,col:'#ffd27a',sz:1.5}); }
   }
   G.flash=isP?0.06:G.flash;
@@ -139,7 +139,7 @@ function blood(x,y,a,e){ const mut=e!==G.p&&ET[e.type].fac==='mutant'; const col
   if(Math.random()<0.5) decal({k:'blood',x:x+Math.cos(a)*rnd(6,20),y:y+Math.sin(a)*rnd(6,20),r:rnd(2,5),col,a:Math.random()*3}); }
 function hurt(t,dmg,src){
   if(!t||t.dead) return;
-  if(t===G.p){ if(G.state!=='play') return; const st=stats(); S.hp-=dmg*(1-st.arm); bleedOnHit(dmg*(1-st.arm),src); G.hurtFlash=Math.min(0.6,G.hurtFlash+0.25+dmg/100);
+  if(t===G.p){ if(G.state!=='play') return; const st=stats(); dmg*=DF().dmg; if(S.hp<25&&CFG.diff!=='hard') dmg*=0.6; G.lastHurt=G.time; S.hp-=dmg*(1-st.arm); bleedOnHit(dmg*(1-st.arm),src); G.hurtFlash=Math.min(0.6,G.hurtFlash+0.25+dmg/100);
     if(src&&src.x!=null) G.hurtDir=Math.atan2(src.y-G.p.y,src.x-G.p.x); if(Math.random()<0.5) SND.hurt(); G.shake=Math.max(G.shake,3);
     if(S.hp<=0) playerDie(src&&src.type?('Убит: '+ET[src.type].n):'Вы погибли'); return; }
   if(t.nofight||t.type==='lis') return;
@@ -305,7 +305,7 @@ function meleeAI(e,T,dt){
   if(T.leap){ e.leapT-=dt;
     if(e.leapA>0){ e.leapA-=dt; moveCircle(e,e.ldx*360*dt,e.ldy*360*dt); if(d<e.r+tg.r+6&&e.atkT<=0){ hurt(tg,T.melee,e); e.atkT=T.atk; } return; }
     if(e.vis&&d<210&&d>70&&e.leapT<=0){ e.leapA=0.42; e.leapT=rnd(2,3); e.ldx=dx/d; e.ldy=dy/d; return; } }
-  if(d<e.r+tg.r+7){ e.ang=Math.atan2(dy,dx); if(e.atkT<=0){ hurt(tg,T.melee,e); e.atkT=T.atk; if(T.invis) e.reveal=0.8; } return; }
+  if(d<e.r+tg.r+7){ e.ang=Math.atan2(dy,dx); if(e.atkT<=0){ if(tg===G.p&&!T.boss){ const now=G.time; G.melAt=(G.melAt||[]).filter(t=>now-t<0.8); if(G.melAt.length>=DF().mel){ e.atkT=rnd(0.3,0.7); moveDir(e,Math.atan2(dy,dx)+Math.PI/2,T.spd*0.5,dt); return; } G.melAt.push(now); } hurt(tg,T.melee,e); e.atkT=T.atk; if(T.invis) e.reveal=0.8; } return; }
   goTo(e,T,dt, T.invis&&d<160?1.2:1);
 }
 function shooterAI(e,T,dt){
@@ -319,7 +319,7 @@ function shooterAI(e,T,dt){
     if(!e.stat){ const ideal=Math.min(w.range*0.55,e.type==='osniper'?520:300);
       let dir, sm=1; if(d>ideal*1.25) dir=a; else if(d<ideal*0.5) dir=a+Math.PI; else { e.strafeT-=dt; if(e.strafeT<=0){ e.strafeT=rnd(0.8,2.2); e.strafe=Math.random()<0.5?1:-1; if(Math.random()<0.25) e.strafe=0; } dir=a+Math.PI/2*e.strafe; sm=e.strafe?0.7:0; }
       if(sm>0) moveDir(e,dir,T.spd*sm,dt); }
-    if(e.reloadT<=0&&e.seenT>T.react&&e.fireT<=0&&Math.abs(angDiff(a,e.ang))<0.3&&d<w.range){
+    if(e.reloadT<=0&&e.seenT>T.react+DF().react&&e.fireT<=0&&Math.abs(angDiff(a,e.ang))<0.3&&d<w.range){
       if(e.mag<=0){ e.reloadT=w.reload; }
       else { e.mag--; shoot(e,e.ang,w,T.dmgm); const pd=dist(e,G.p); if(pd<900) SND.shot(w.snd,pd);
         e.fireT=w.rate*(w.auto?2.4:2.0); if(w.auto){ e.burst++; if(e.burst>rnd(2,5)){ e.burst=0; e.fireT=rnd(0.9,1.6); } } } }
@@ -374,6 +374,7 @@ function update(dt){
   G.psiRate=0; for(const z of m.psis){ const d=Math.hypot(p.x-z.x,p.y-z.y); if(d<z.r) G.psiRate+=z.pow*(1-d/z.r); }
   if(G.psiRate>0){ S.hp-=G.psiRate*(1-st.psip)*0.55*dt; if(Math.random()<dt*0.15*G.psiRate*(1-st.psip)) { G.psiFx=0.8; SND.psi(); } }
   S.hp=Math.min(100,S.hp+st.regen*dt);
+  { const D=DF(); if(D.regen&&!S.bleed&&G.time-(G.lastHurt||-99)>6&&S.hp<D.regen) S.hp=Math.min(D.regen,S.hp+4*dt); }
   G.hitMark-=dt; G.headshot=(G.headshot||0)-dt; G.drunk-=dt; G.boost-=dt; G.hurtFlash=Math.max(0,G.hurtFlash-dt); G.shake=Math.max(0,G.shake-dt*20); G.psiFx=Math.max(0,G.psiFx-dt*0.6); G.flash-=dt;
   if(S.hp<=0){ playerDie(S.rad>50?'Лучевая болезнь':G.psiRate>0?'Пси-излучение выжгло разум':'Вы погибли'); return; }
   // аномалии
